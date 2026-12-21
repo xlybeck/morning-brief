@@ -32,6 +32,29 @@ end;
 $$;
 
 -- -----------------------------------------------------------------------------
+-- 0. morning_brief.allowed_users (single-owner Google Auth allowlist)
+-- -----------------------------------------------------------------------------
+create table if not exists morning_brief.allowed_users (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null unique,
+  created_at timestamptz not null default now()
+);
+
+alter table morning_brief.allowed_users enable row level security;
+
+drop policy if exists "allowed_users_select_own" on morning_brief.allowed_users;
+create policy "allowed_users_select_own" on morning_brief.allowed_users
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+grant select on morning_brief.allowed_users to authenticated;
+grant all on morning_brief.allowed_users to service_role;
+
+insert into morning_brief.allowed_users (user_id, email)
+values ('50b013dd-1d54-4180-bf76-0105b8562707', 'christer.lybeck@gmail.com')
+on conflict (user_id) do nothing;
+
+-- -----------------------------------------------------------------------------
 -- 1. morning_brief.user_settings
 -- -----------------------------------------------------------------------------
 create table if not exists morning_brief.user_settings (

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { signInWithGoogle, signOut } from '@/app/auth/actions';
+import { connectGoogleWorkspace, signOut } from '@/app/auth/actions';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -528,7 +528,7 @@ export function SettingsWorkbench({
                 </Button>
               </form>
             ) : hasSupabase ? (
-              <form action={signInWithGoogle}>
+              <form action={connectGoogleWorkspace}>
                 <Button type="submit" variant="primary">
                   Connect Google Workspace
                 </Button>

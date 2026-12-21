@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
-import { signInWithGoogle } from '@/app/auth/actions';
+import { connectGoogleWorkspace } from '@/app/auth/actions';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -38,7 +38,7 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
           </ul>
         </div>
         <footer className="pt-gutter-sm border-t border-outline-variant">
-          <form action={signInWithGoogle}>
+          <form action={connectGoogleWorkspace}>
             <Button type="submit" variant="primary" className="w-full">
               Connect Google Workspace
             </Button>

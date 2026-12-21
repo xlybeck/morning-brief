@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { LogOut, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
+import { signOut } from '@/app/auth/actions';
 import { Badge } from '@/components/ui/Badge';
 import { formatMastheadDate } from '@/lib/time';
 
@@ -123,6 +124,17 @@ export function TopBar({
               aria-hidden="true"
             />
           </button>
+
+          <form action={signOut}>
+            <button
+              type="submit"
+              aria-label="Sign out"
+              title="Sign out"
+              className="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant transition-colors duration-120 ease-out hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </form>
         </nav>
       </div>
     </header>

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isAllowedIdentity } from '@/lib/auth';
 import { encryptToken } from '@/lib/crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -9,24 +10,39 @@ export async function GET(request: Request) {
   const next = searchParams.get('next') ?? '/';
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
+  const baseOrigin =
+    process.env.NODE_ENV === 'development'
+      ? origin
+      : forwardedHost
+        ? `${forwardedProto}://${forwardedHost}`
+        : origin;
+
   if (!code) {
-    return NextResponse.redirect(`${origin}/settings?auth=missing_code`);
+    return NextResponse.redirect(`${baseOrigin}/login?error=missing_code`);
   }
 
   const supabase = await createClient();
   if (!supabase) {
-    return NextResponse.redirect(`${origin}/settings?auth=unconfigured`);
+    return NextResponse.redirect(`${baseOrigin}/login?error=unconfigured`);
   }
 
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.session || !data.user) {
-    return NextResponse.redirect(`${origin}/settings?auth=exchange_failed`);
+    return NextResponse.redirect(`${baseOrigin}/login?error=exchange_failed`);
+  }
+
+  // Strictly enforce single-owner access
+  if (!isAllowedIdentity({ id: data.user.id, email: data.user.email })) {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(`${baseOrigin}/login?error=unauthorized`);
   }
 
   const providerToken = data.session.provider_token;
   const providerRefreshToken = data.session.provider_refresh_token;
 
-  // Store Google OAuth tokens encrypted in the non-exposed `private` schema
+  // Store Google OAuth tokens encrypted in the non-exposed internal schema when available
   if (providerToken) {
     const admin = createAdminClient();
     if (admin && process.env.TOKEN_ENCRYPTION_KEY) {
@@ -49,14 +65,5 @@ export async function GET(request: Request) {
     }
   }
 
-  const forwardedHost = request.headers.get('x-forwarded-host');
-  const isLocal = process.env.NODE_ENV === 'development';
-
-  if (isLocal) {
-    return NextResponse.redirect(`${origin}${safeNext}`);
-  }
-  if (forwardedHost) {
-    return NextResponse.redirect(`https://${forwardedHost}${safeNext}`);
-  }
-  return NextResponse.redirect(`${origin}${safeNext}`);
+  return NextResponse.redirect(`${baseOrigin}${safeNext}`);
 }
