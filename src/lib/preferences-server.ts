@@ -151,6 +151,7 @@ export async function getEffectivePreferences(): Promise<UserPreferences> {
     electricityUnit: data.electricity_unit === 'EUR/kWh' ? 'EUR/kWh' : 'c/kWh',
     trainingDashboardUrl: data.training_dashboard_url ?? defaults.trainingDashboardUrl,
     flapNotesUrl: data.flap_notes_url ?? defaults.flapNotesUrl,
+    tasksBoardId: data.tasks_board_id ?? defaults.tasksBoardId,
     showMarkets: Boolean(data.show_markets ?? defaults.showMarkets),
     watchlistTickers: Array.isArray(data.watchlist_tickers)
       ? (data.watchlist_tickers as TickerConfig[])

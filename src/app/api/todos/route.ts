@@ -17,7 +17,10 @@ const createSchema = z.object({
 export async function GET() {
   try {
     const prefs = await getEffectivePreferences();
-    const data = await fetchTodosBriefing(prefs.flapNotesUrl || undefined);
+    const data = await fetchTodosBriefing(
+      prefs.flapNotesUrl || undefined,
+      prefs.tasksBoardId || undefined
+    );
     return NextResponse.json(data);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to load todos';
@@ -66,7 +69,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const created = await provider.create(user.id, parsed.data);
+    const prefs = await getEffectivePreferences();
+    const created = await provider.create(
+      user.id,
+      parsed.data,
+      prefs.tasksBoardId || undefined
+    );
     return NextResponse.json(created, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to create todo';

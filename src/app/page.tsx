@@ -51,7 +51,10 @@ async function WeatherSlot({ prefs }: { prefs: UserPreferences }) {
 }
 
 async function FlapNotesSlot({ prefs }: { prefs: UserPreferences }) {
-  const todos = await fetchTodosBriefing(prefs.flapNotesUrl || undefined);
+  const todos = await fetchTodosBriefing(
+    prefs.flapNotesUrl || undefined,
+    prefs.tasksBoardId || undefined
+  );
   return <FlapNotesWidget initial={todos} />;
 }
 

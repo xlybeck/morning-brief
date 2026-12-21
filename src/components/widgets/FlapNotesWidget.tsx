@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
@@ -104,12 +105,24 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
           <p className="font-body text-body-sm text-on-surface-variant">
             Sign in to view and update today&apos;s tasks.
           </p>
+        ) : initial.boardMissing ? (
+          <div className="flex flex-col gap-gutter-sm py-gutter-sm">
+            <p className="font-body text-body-sm text-on-surface-variant text-pretty">
+              No task board linked yet. Tag any Kanban board with &ldquo;morning&rdquo; in your notes, or choose one in Preferences.
+            </p>
+            <Link
+              href="/settings#tasks"
+              className="font-label text-label-lg text-primary hover:underline w-fit"
+            >
+              Choose board
+            </Link>
+          </div>
         ) : (
           <fieldset className="flex flex-col gap-1">
             <legend className="sr-only">Today&apos;s tasks</legend>
             {items.length === 0 ? (
               <p className="font-body text-body-sm text-outline py-gutter-sm">
-                Nothing open for today. Enjoy the calm morning.
+                Nothing open for today. Add a task below or on your board.
               </p>
             ) : (
               items.map((item) => (
@@ -123,16 +136,15 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
                       meta={item.tag}
                     />
                   </div>
-                  {item.source !== 'flap_notes' ? (
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item.id)}
-                      aria-label={`Remove ${item.title}`}
-                      className="mt-2 p-1 text-outline opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-120 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id)}
+                    aria-label={`Archive ${item.title}`}
+                    title="Archive task"
+                    className="mt-2 p-1 text-outline opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-120 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
                 </div>
               ))
             )}
@@ -165,9 +177,13 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
       </div>
 
       <footer className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
-        <span className="font-mono text-label-sm text-outline tabular-nums">{statusLabel}</span>
-        <div className="flex items-center gap-gutter-md">
-          {!initial.requiresAuth ? (
+        <span className="font-mono text-label-sm text-outline tabular-nums truncate">
+          {initial.boardTitle
+            ? `${initial.boardTitle.toUpperCase()} · ${statusLabel}`
+            : statusLabel}
+        </span>
+        <div className="flex items-center gap-gutter-md shrink-0">
+          {!initial.requiresAuth && !initial.boardMissing ? (
             <button
               type="button"
               onClick={() => setShowAddInput((v) => !v)}
@@ -184,7 +200,7 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
               rel="noopener noreferrer"
               className="font-label text-label-lg text-primary hover:underline"
             >
-              Open list
+              Open board
             </a>
           ) : null}
         </div>

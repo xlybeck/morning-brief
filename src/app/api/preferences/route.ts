@@ -50,6 +50,7 @@ export async function PATCH(request: Request) {
               electricity_unit: updated.electricityUnit,
               training_dashboard_url: updated.trainingDashboardUrl || null,
               flap_notes_url: updated.flapNotesUrl || null,
+              tasks_board_id: updated.tasksBoardId || null,
               show_markets: updated.showMarkets,
               watchlist_tickers: updated.watchlistTickers,
             },

@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import {
+  addTaskToKanbanContentJson,
+  archiveTaskInKanbanContentJson,
+  buildKanbanContentText,
   extractTasksFromFlapNote,
+  extractTasksFromKanbanBoard,
+  selectDesignatedKanbanBoard,
   toggleTaskInFlapContentJson,
 } from '@/lib/integrations/flapNotes';
 import { buildTrainingFromSportsDashboard } from '@/lib/integrations/training';
@@ -95,6 +100,91 @@ describe('flapNotes extraction and toggle', () => {
       '2026-12-21'
     );
     expect(reExtracted[0].isCompleted).toBe(true);
+  });
+
+  it('selects designated Kanban board by explicit id, then morning tag, then title, never untagged boards', () => {
+    const templateBoard = {
+      id: 'b-template',
+      title: 'Task Board',
+      tags: ['tasks'],
+      is_archived: false,
+      content_json: { type: 'kanban_board', tasks: [] },
+    };
+    const morningBoard = {
+      id: 'b-morning',
+      title: 'My Focus',
+      tags: ['morning'],
+      is_archived: false,
+      content_json: { type: 'kanban_board', tasks: [] },
+    };
+    const titledBoard = {
+      id: 'b-titled',
+      title: "Today's Tasks",
+      tags: [],
+      is_archived: false,
+      content_json: { type: 'kanban_board', tasks: [] },
+    };
+    const regularNote = {
+      id: 'n-shopping',
+      title: 'Shopping',
+      tags: ['morning'],
+      is_archived: false,
+      content_json: { type: 'doc', content: [] },
+    };
+
+    expect(selectDesignatedKanbanBoard([regularNote, templateBoard])).toBeNull();
+    expect(selectDesignatedKanbanBoard([regularNote, templateBoard, titledBoard])?.id).toBe(
+      'b-titled'
+    );
+    expect(
+      selectDesignatedKanbanBoard([regularNote, templateBoard, morningBoard, titledBoard])?.id
+    ).toBe('b-morning');
+    expect(
+      selectDesignatedKanbanBoard(
+        [regularNote, templateBoard, morningBoard, titledBoard],
+        'b-template'
+      )?.id
+    ).toBe('b-template');
+  });
+
+  it('sorts Kanban tasks (in_progress -> todo -> done) and supports add + archive', () => {
+    const baseBoard = {
+      id: 'b-1',
+      title: "Today's Tasks",
+      tags: ['morning'],
+      content_json: {
+        type: 'kanban_board',
+        tasks: [
+          { id: 'done-1', title: 'Finished item', status: 'done', order: 0 },
+          { id: 'todo-1', title: 'Next item', status: 'todo', labels: ['High Priority'], order: 1 },
+          { id: 'prog-1', title: 'Active item', status: 'in_progress', order: 0 },
+        ],
+        archived_tasks: [],
+      },
+    };
+
+    const sorted = extractTasksFromKanbanBoard(baseBoard, '2026-12-21');
+    expect(sorted.map((t) => t.title)).toEqual(['Active item', 'Next item', 'Finished item']);
+    expect(sorted[0].tag).toBe('IN PROGRESS');
+    expect(sorted[1].priority).toBe('high');
+    expect(sorted[2].tag).toBe('DONE');
+
+    const { updated: afterAdd, task: addedTask } = addTaskToKanbanContentJson(
+      baseBoard.content_json,
+      { title: 'Book flights', priority: 'normal' },
+      '2026-12-21'
+    );
+    expect(addedTask.title).toBe('Book flights');
+    expect(afterAdd.tasks).toHaveLength(4);
+
+    const textMeta = buildKanbanContentText("Today's Tasks", afterAdd.tasks ?? []);
+    expect(textMeta.contentText).toContain('[TODO] Book flights');
+    expect(textMeta.wordCount).toBeGreaterThan(3);
+
+    const afterArchive = archiveTaskInKanbanContentJson(afterAdd, String(addedTask.id));
+    expect(afterArchive.tasks).toHaveLength(3);
+    expect(afterArchive.archived_tasks).toHaveLength(1);
+    expect(afterArchive.archived_tasks?.[0].title).toBe('Book flights');
   });
 });
 

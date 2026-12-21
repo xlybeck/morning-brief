@@ -102,10 +102,20 @@ export interface TodoItem {
   sortOrder: number;
 }
 
+export interface KanbanBoardOption {
+  id: string;
+  title: string;
+  tags: string[];
+  isTaggedMorning: boolean;
+  taskCount: number;
+}
+
 export interface TodosBriefing {
   items: TodoItem[];
   source: 'flap_notes' | 'supabase' | 'mock';
   externalUrl: string | null;
+  boardTitle?: string | null;
+  boardMissing?: boolean;
   requiresAuth?: boolean;
   isMock: boolean;
 }
@@ -234,6 +244,7 @@ export interface UserPreferences {
   electricityUnit: ElectricityUnit;
   trainingDashboardUrl: string;
   flapNotesUrl: string;
+  tasksBoardId: string;
   showMarkets: boolean;
   watchlistTickers: TickerConfig[];
 }

@@ -8,13 +8,14 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PRESET_TICKER_CATALOG, WEATHER_CITY_PRESETS } from '@/lib/preferences';
-import type { TickerConfig, UserPreferences } from '@/types/briefing';
+import type { KanbanBoardOption, TickerConfig, UserPreferences } from '@/types/briefing';
 
 interface SettingsWorkbenchProps {
   initialPrefs: UserPreferences;
   isMock: boolean;
   hasSupabase: boolean;
   userEmail: string | null;
+  availableBoards?: KanbanBoardOption[];
 }
 
 export function SettingsWorkbench({
@@ -22,6 +23,7 @@ export function SettingsWorkbench({
   isMock,
   hasSupabase,
   userEmail,
+  availableBoards = [],
 }: SettingsWorkbenchProps) {
   const [prefs, setPrefs] = useState<UserPreferences>(initialPrefs);
   const [customSymbol, setCustomSymbol] = useState('');
@@ -640,6 +642,28 @@ export function SettingsWorkbench({
               onChange={(e) => setPrefs((p) => ({ ...p, flapNotesUrl: e.target.value }))}
               className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
             />
+          </label>
+
+          <label id="tasks" className="flex flex-col gap-1">
+            <span className="font-mono text-label-sm uppercase text-outline">
+              Tasks Board
+            </span>
+            <select
+              value={prefs.tasksBoardId}
+              onChange={(e) => setPrefs((p) => ({ ...p, tasksBoardId: e.target.value }))}
+              className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+            >
+              <option value="">Automatic (board tagged &quot;morning&quot;)</option>
+              {availableBoards.map((board) => (
+                <option key={board.id} value={board.id}>
+                  {board.title}
+                  {board.isTaggedMorning ? ' · #morning' : ''} ({board.taskCount})
+                </option>
+              ))}
+            </select>
+            <span className="font-body text-body-sm text-outline">
+              Tag any Kanban board with &ldquo;morning&rdquo; in your notes to sync automatically, or pick a specific board above.
+            </span>
           </label>
         </Card>
       </div>

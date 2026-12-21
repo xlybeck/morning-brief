@@ -69,6 +69,7 @@ create table if not exists morning_brief.user_settings (
   electricity_unit text not null default 'c/kWh' check (electricity_unit in ('c/kWh', 'EUR/kWh')),
   training_dashboard_url text,
   flap_notes_url text,
+  tasks_board_id text,
   show_markets boolean not null default true,
   watchlist_tickers jsonb not null default '[
     {"symbol":"OMXH25","yahooSymbol":"^OMXH25","name":"Helsinki 25","exchange":"HEL","enabled":true},

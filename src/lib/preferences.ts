@@ -78,6 +78,7 @@ export const userPreferencesSchema = z.object({
     (v) => v === '' || /^https?:\/\//i.test(v),
     'Must start with http:// or https://'
   ),
+  tasksBoardId: z.string().trim().max(64).default(''),
   showMarkets: z.boolean(),
   watchlistTickers: z.array(tickerConfigSchema).max(24),
 });
@@ -101,6 +102,7 @@ export function getDefaultPreferences(): UserPreferences {
     electricityUnit: 'c/kWh',
     trainingDashboardUrl: integ.trainingDashboardUrl,
     flapNotesUrl: integ.flapNotesPublicUrl,
+    tasksBoardId: '',
     showMarkets: integ.showMarkets,
     watchlistTickers: DEFAULT_TICKERS.map((t) => ({ ...t })),
   };
