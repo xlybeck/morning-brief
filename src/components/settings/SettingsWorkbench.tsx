@@ -1,7 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowDown, ArrowLeft, ArrowUp, Check, LocateFixed, Plus, Trash2, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  Loader2,
+  LocateFixed,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { connectGoogleWorkspace, signOut } from '@/app/auth/actions';
 import { Badge } from '@/components/ui/Badge';
@@ -17,7 +28,9 @@ import {
   normalizeNewsSourceUrl,
 } from '@/lib/preferences';
 import type {
+  DiscoveredNewsSource,
   KanbanBoardOption,
+  NewsDiscoveryResult,
   NewsSourceConfig,
   NewsSourcePlacement,
   TickerConfig,
@@ -77,6 +90,113 @@ export function SettingsWorkbench({
   const [newSourceUrl, setNewSourceUrl] = useState('');
   const [newSourcePlacement, setNewSourcePlacement] = useState<NewsSourcePlacement>('lead');
   const [sourceError, setSourceError] = useState<string | null>(null);
+  const [discoverQuery, setDiscoverQuery] = useState('');
+  const [discoverPlacement, setDiscoverPlacement] = useState<NewsSourcePlacement>('lead');
+  const [isDiscovering, setIsDiscovering] = useState(false);
+  const [discoverError, setDiscoverError] = useState<string | null>(null);
+  const [discoverResult, setDiscoverResult] = useState<NewsDiscoveryResult | null>(null);
+
+  const handleDiscoverSources = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const query = discoverQuery.trim();
+    if (query.length < 2 || isDiscovering) return;
+
+    setIsDiscovering(true);
+    setDiscoverError(null);
+    try {
+      const res = await fetch('/api/news/discover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, placement: discoverPlacement }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || 'Unable to find sources right now.');
+      }
+      const data = (await res.json()) as NewsDiscoveryResult;
+      setDiscoverResult(data);
+      if (data.sources.length === 0) {
+        setDiscoverError('No verified sources found. Try a broader topic name.');
+      }
+    } catch (err) {
+      setDiscoverError(
+        err instanceof Error ? err.message : 'Unable to find sources right now.'
+      );
+    } finally {
+      setIsDiscovering(false);
+    }
+  };
+
+  const makeUniqueSourceId = (name: string, existing: NewsSourceConfig[]): string => {
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 24);
+    const baseId = slug || 'source';
+    let uniqueId = baseId;
+    let suffix = 2;
+    while (existing.some((s) => s.id === uniqueId)) {
+      uniqueId = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    return uniqueId;
+  };
+
+  const isDiscoveredAdded = (item: DiscoveredNewsSource): boolean =>
+    prefs.newsSources.some(
+      (s) =>
+        s.url.toLowerCase() === item.url.toLowerCase() ||
+        s.name.toLowerCase() === item.name.toLowerCase()
+    );
+
+  const addDiscoveredSource = (item: DiscoveredNewsSource) => {
+    if (isDiscoveredAdded(item)) return;
+    if (prefs.newsSources.length >= 30) {
+      setDiscoverError('Maximum of 30 news sources reached.');
+      return;
+    }
+    const entry: NewsSourceConfig = {
+      id: makeUniqueSourceId(item.name, prefs.newsSources),
+      name: item.name,
+      shortName: item.shortName,
+      url: item.url,
+      placement: item.placement,
+      enabled: true,
+    };
+    const nextPrefs = { ...prefs, newsSources: [...prefs.newsSources, entry] };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
+
+  const addAllDiscoveredSources = () => {
+    if (!discoverResult) return;
+    let nextSources = [...prefs.newsSources];
+    for (const item of discoverResult.sources) {
+      if (nextSources.length >= 30) break;
+      const exists = nextSources.some(
+        (s) =>
+          s.url.toLowerCase() === item.url.toLowerCase() ||
+          s.name.toLowerCase() === item.name.toLowerCase()
+      );
+      if (exists) continue;
+      nextSources = [
+        ...nextSources,
+        {
+          id: makeUniqueSourceId(item.name, nextSources),
+          name: item.name,
+          shortName: item.shortName,
+          url: item.url,
+          placement: item.placement,
+          enabled: true,
+        },
+      ];
+    }
+    if (nextSources.length === prefs.newsSources.length) return;
+    const nextPrefs = { ...prefs, newsSources: nextSources };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
 
   const addTopic = (raw: string) => {
     setTopicError(null);
@@ -668,6 +788,170 @@ export function SettingsWorkbench({
                     <span>{topic}</span>
                   </button>
                 ))}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Discover Sources with AI */}
+          <div className="flex flex-col gap-gutter-md pt-gutter-md border-t border-outline-variant">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              <span className="font-mono text-label-sm uppercase text-primary">
+                Discover Sources with AI
+              </span>
+            </div>
+
+            <form
+              onSubmit={(e) => void handleDiscoverSources(e)}
+              className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm items-end"
+            >
+              <div className="sm:col-span-6 flex flex-col gap-1">
+                <label
+                  htmlFor="discover-query"
+                  className="font-mono text-label-sm uppercase text-outline"
+                >
+                  Topic or Interest
+                </label>
+                <input
+                  id="discover-query"
+                  type="text"
+                  placeholder="Search any topic (e.g. WoW, Formula 1, Nordic startups)"
+                  value={discoverQuery}
+                  onChange={(e) => setDiscoverQuery(e.target.value)}
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-3 flex flex-col gap-1">
+                <label
+                  htmlFor="discover-placement"
+                  className="font-mono text-label-sm uppercase text-outline"
+                >
+                  Add To Section
+                </label>
+                <select
+                  id="discover-placement"
+                  value={discoverPlacement}
+                  onChange={(e) =>
+                    setDiscoverPlacement(e.target.value as NewsSourcePlacement)
+                  }
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                >
+                  <option value="lead">Lead Story</option>
+                  <option value="finland">Finland</option>
+                  <option value="europe">Europe</option>
+                  <option value="japan">Japan</option>
+                  <option value="world">Worldwide</option>
+                </select>
+              </div>
+              <div className="sm:col-span-3">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={isDiscovering || discoverQuery.trim().length < 2}
+                  className="w-full whitespace-nowrap gap-1.5"
+                >
+                  {isDiscovering ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      <span>Searching...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
+                      <span>Find Sources</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+
+            {discoverError ? (
+              <p className="font-mono text-label-sm text-error -mt-1">
+                {discoverError}
+              </p>
+            ) : null}
+
+            {discoverResult && discoverResult.sources.length > 0 ? (
+              <div className="rounded border border-outline-variant bg-surface-container-lowest/70 p-gutter-md flex flex-col gap-gutter-sm">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-outline-variant">
+                  <span className="font-mono text-label-sm uppercase text-outline">
+                    Suggested for &ldquo;{discoverResult.suggestedTopic}&rdquo;
+                  </span>
+                  <div className="flex flex-wrap items-center gap-gutter-sm">
+                    {!prefs.newsTopics.some(
+                      (t) =>
+                        t.toLowerCase() ===
+                        discoverResult.suggestedTopic.toLowerCase()
+                    ) ? (
+                      <button
+                        type="button"
+                        onClick={() => addTopic(discoverResult.suggestedTopic)}
+                        className="inline-flex items-center gap-1 font-mono text-label-sm uppercase text-tertiary hover:underline cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" aria-hidden="true" />
+                        <span>Add topic</span>
+                      </button>
+                    ) : null}
+                    {discoverResult.sources.some((s) => !isDiscoveredAdded(s)) ? (
+                      <button
+                        type="button"
+                        onClick={addAllDiscoveredSources}
+                        className="font-mono text-label-sm uppercase text-primary hover:underline cursor-pointer"
+                      >
+                        Add all
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                <ul className="flex flex-col divide-y divide-outline-variant">
+                  {discoverResult.sources.map((item) => {
+                    const added = isDiscoveredAdded(item);
+                    return (
+                      <li
+                        key={item.url}
+                        className="py-2.5 flex items-center justify-between gap-gutter-md"
+                      >
+                        <div className="min-w-0 flex flex-col gap-0.5">
+                          <div className="flex flex-wrap items-baseline gap-gutter-xs">
+                            <span className="font-body text-body-md text-on-surface">
+                              {item.name}
+                            </span>
+                            <span className="font-mono text-label-sm text-outline">
+                              {item.domain}
+                            </span>
+                          </div>
+                          <p className="font-body text-body-sm text-on-surface-variant line-clamp-1">
+                            {item.description}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={added}
+                          onClick={() => addDiscoveredSource(item)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border font-mono text-label-sm uppercase shrink-0 transition-colors duration-120 ${
+                            added
+                              ? 'border-outline-variant text-success bg-surface-container cursor-default'
+                              : 'border-primary/70 text-primary hover:bg-surface-container-high cursor-pointer'
+                          }`}
+                        >
+                          {added ? (
+                            <>
+                              <Check className="w-3 h-3" aria-hidden="true" />
+                              <span>Added</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3" aria-hidden="true" />
+                              <span>Add</span>
+                            </>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             ) : null}
           </div>

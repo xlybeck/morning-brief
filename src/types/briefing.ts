@@ -192,6 +192,23 @@ export interface NewsSourceConfig {
   enabled: boolean;
 }
 
+export interface DiscoveredNewsSource {
+  name: string;
+  shortName: string;
+  url: string;
+  domain: string;
+  description: string;
+  placement: NewsSourcePlacement;
+  feedType: 'direct' | 'site';
+}
+
+export interface NewsDiscoveryResult {
+  query: string;
+  suggestedTopic: string;
+  sources: DiscoveredNewsSource[];
+  usedAi: boolean;
+}
+
 export interface NewsItem {
   id: string;
   region: NewsRegion;
