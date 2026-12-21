@@ -24,5 +24,15 @@ describe('toCnbcSymbol', () => {
     expect(toCnbcSymbol(mk('EUR/USD', 'EURUSD=X', 'FX'))).toBe('EUR=');
     expect(toCnbcSymbol(mk('BTC-USD', 'BTC-USD', 'CRYPTO'))).toBe('BTC.CM=');
     expect(toCnbcSymbol(mk('NVDA', 'NVDA', 'NASDAQ'))).toBe('NVDA');
+    // European ETFs, indices, and exchanges
+    expect(toCnbcSymbol(mk('EUNL.DE', 'EUNL.DE', 'XETRA'))).toBe('EUNL-DE');
+    expect(toCnbcSymbol(mk('VWCE.DE', 'VWCE.DE', 'XETRA'))).toBe('VWCE-DE');
+    expect(toCnbcSymbol(mk('EXSA.DE', 'EXSA.DE', 'XETRA'))).toBe('EXSA-DE');
+    expect(toCnbcSymbol(mk('IWDA.AS', 'IWDA.AS', 'AMS'))).toBe('IWDA^-NL');
+    expect(toCnbcSymbol(mk('IWDA.AS', 'IWDA^-NL', 'AMS'))).toBe('IWDA^-NL');
+    expect(toCnbcSymbol(mk('CSPX.L', 'CSPX.L', 'LON'))).toBe('CSPX-GB');
+    expect(toCnbcSymbol(mk('MC.PA', 'MC.PA', 'PAR'))).toBe('MC-FR');
+    expect(toCnbcSymbol(mk('INVE-B.ST', 'INVE-B.ST', 'STO'))).toBe('INVE.B-SE');
+    expect(toCnbcSymbol(mk('DAX', '^GDAXI', 'XETRA'))).toBe('.GDAXI');
   });
 });

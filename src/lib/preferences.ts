@@ -22,6 +22,15 @@ export const DEFAULT_TICKERS: TickerConfig[] = [
 
 export const PRESET_TICKER_CATALOG: TickerConfig[] = [
   ...DEFAULT_TICKERS,
+  { symbol: 'EXSA.DE', yahooSymbol: 'EXSA-DE', name: 'iShares STOXX Europe 600', exchange: 'XETRA', enabled: false },
+  { symbol: 'EUNL.DE', yahooSymbol: 'EUNL-DE', name: 'iShares MSCI World ETF', exchange: 'XETRA', enabled: false },
+  { symbol: 'VWCE.DE', yahooSymbol: 'VWCE-DE', name: 'Vanguard FTSE All-World', exchange: 'XETRA', enabled: false },
+  { symbol: 'SXR8.DE', yahooSymbol: 'SXR8-DE', name: 'iShares Core S&P 500', exchange: 'XETRA', enabled: false },
+  { symbol: 'IS3N.DE', yahooSymbol: 'IS3N-DE', name: 'iShares MSCI EM IMI', exchange: 'XETRA', enabled: false },
+  { symbol: 'SXRV.DE', yahooSymbol: 'SXRV-DE', name: 'iShares NASDAQ 100 EUR', exchange: 'XETRA', enabled: false },
+  { symbol: 'QDVE.DE', yahooSymbol: 'QDVE-DE', name: 'iShares S&P 500 IT EUR', exchange: 'XETRA', enabled: false },
+  { symbol: 'SAP.DE', yahooSymbol: 'SAP-DE', name: 'SAP SE', exchange: 'XETRA', enabled: false },
+  { symbol: 'ASML.AS', yahooSymbol: 'ASML-NL', name: 'ASML Holding', exchange: 'AMS', enabled: false },
   { symbol: 'FORTUM.HE', yahooSymbol: 'FORTUM.HE', name: 'Fortum Oyj', exchange: 'HEL', enabled: false },
   { symbol: 'SAMPO.HE', yahooSymbol: 'SAMPO.HE', name: 'Sampo Oyj', exchange: 'HEL', enabled: false },
   { symbol: 'NESTE.HE', yahooSymbol: 'NESTE.HE', name: 'Neste Oyj', exchange: 'HEL', enabled: false },

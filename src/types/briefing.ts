@@ -261,6 +261,25 @@ export interface MarketsBriefing {
   isMock: boolean;
 }
 
+export interface DiscoveredMarketTicker {
+  symbol: string;
+  yahooSymbol: string;
+  name: string;
+  exchange: string;
+  currency: string;
+  formattedPrice: string;
+  changePercent: number;
+  isPositive: boolean;
+  description: string;
+  instrumentType: 'ETF' | 'STOCK' | 'INDEX';
+}
+
+export interface MarketDiscoveryResult {
+  query: string;
+  tickers: DiscoveredMarketTicker[];
+  usedAi: boolean;
+}
+
 export interface UserPreferences {
   locationName: string;
   latitude: number;

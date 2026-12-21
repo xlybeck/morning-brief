@@ -675,7 +675,7 @@ function seededRandom(seed: string): () => number {
 
 export function formatMarketPrice(price: number, currency: string): string {
   const isFx = price > 0.5 && price < 2.5 && currency === '';
-  const maxDigits = isFx ? 4 : price >= 1000 ? 2 : price >= 100 ? 2 : 2;
+  const maxDigits = isFx ? 4 : 2;
   const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: currency === 'JPY' ? 0 : isFx ? 4 : 2,
     maximumFractionDigits: currency === 'JPY' ? 0 : maxDigits,
@@ -684,6 +684,10 @@ export function formatMarketPrice(price: number, currency: string): string {
   if (currency === 'EUR') return `€${formatted}`;
   if (currency === 'USD') return `$${formatted}`;
   if (currency === 'JPY') return `¥${formatted}`;
+  if (currency === 'GBP') return `£${formatted}`;
+  if (currency === 'GBp' || currency === 'GBX') return `${formatted}p`;
+  if (currency === 'SEK' || currency === 'DKK' || currency === 'NOK') return `${formatted} kr`;
+  if (currency === 'CHF') return `CHF ${formatted}`;
   return formatted;
 }
 

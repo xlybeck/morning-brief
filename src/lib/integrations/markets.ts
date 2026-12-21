@@ -6,17 +6,31 @@ import type { MarketQuote, MarketsBriefing, TickerConfig, UserPreferences } from
 const CNBC_EXPLICIT_MAP: Record<string, string> = {
   '^OMXH25': '.OMXH25',
   OMXH25: '.OMXH25',
+  '^OMXS30': '.OMXS30',
+  OMXS30: '.OMXS30',
   '^STOXX': '.STOXX',
   STOXX600: '.STOXX',
   '^N225': '.N225',
   N225: '.N225',
   '^GSPC': '.SPX',
   SPX: '.SPX',
+  '^GDAXI': '.GDAXI',
+  DAX: '.GDAXI',
+  '^FCHI': '.FCHI',
+  CAC40: '.FCHI',
+  '^FTSE': '.FTSE',
+  FTSE100: '.FTSE',
   'NDA-FI.HE': 'NDAFI-FI',
+  'IWDA.AS': 'IWDA^-NL',
+  'VWRL.AS': 'VWRL^-NL',
+  'ASML.AS': 'ASML-NL',
   'EURUSD=X': 'EUR=',
   'EUR/USD': 'EUR=',
   'BTC-USD': 'BTC.CM=',
 };
+
+const PASSTHROUGH_CNBC_RE =
+  /^[A-Z0-9._^]+-(DE|FF|FI|SE|GB|NL|FR|IT|CH|DK|NO|JP)$/;
 
 /**
  * Pure helper (exported for unit tests): maps a TickerConfig to a CNBC quote symbol.
@@ -28,23 +42,49 @@ export function toCnbcSymbol(ticker: TickerConfig): string {
   if (CNBC_EXPLICIT_MAP[yahoo]) return CNBC_EXPLICIT_MAP[yahoo];
   if (CNBC_EXPLICIT_MAP[sym]) return CNBC_EXPLICIT_MAP[sym];
 
+  if (
+    PASSTHROUGH_CNBC_RE.test(yahoo) ||
+    yahoo.startsWith('.') ||
+    yahoo.endsWith('=')
+  ) {
+    return yahoo;
+  }
+
   if (yahoo.startsWith('^')) {
     return `.${yahoo.slice(1)}`;
   }
   if (yahoo.endsWith('.HE')) {
     return `${yahoo.slice(0, -3).replace(/-/g, '')}-FI`;
   }
-  if (yahoo.endsWith('.T')) {
-    return `${yahoo}-JP`;
+  if (yahoo.endsWith('.DE')) {
+    return `${yahoo.slice(0, -3)}-DE`;
+  }
+  if (yahoo.endsWith('.AS')) {
+    return `${yahoo.slice(0, -3)}-NL`;
+  }
+  if (yahoo.endsWith('.PA')) {
+    return `${yahoo.slice(0, -3)}-FR`;
+  }
+  if (yahoo.endsWith('.MI')) {
+    return `${yahoo.slice(0, -3)}^-IT`;
+  }
+  if (yahoo.endsWith('.SW')) {
+    return `${yahoo.slice(0, -3)}-CH`;
+  }
+  if (yahoo.endsWith('.CO')) {
+    return `${yahoo.slice(0, -3).replace(/-/g, '.')}-DK`;
+  }
+  if (yahoo.endsWith('.OL')) {
+    return `${yahoo.slice(0, -3)}-NO`;
   }
   if (yahoo.endsWith('.ST')) {
-    return `${yahoo.slice(0, -3)}-SE`;
+    return `${yahoo.slice(0, -3).replace(/-/g, '.')}-SE`;
   }
   if (yahoo.endsWith('.L')) {
     return `${yahoo.slice(0, -2)}-GB`;
   }
-  if (yahoo.endsWith('.DE')) {
-    return `${yahoo.slice(0, -3)}-DE`;
+  if (yahoo.endsWith('.T')) {
+    return `${yahoo}-JP`;
   }
   return yahoo;
 }
@@ -52,7 +92,9 @@ export function toCnbcSymbol(ticker: TickerConfig): string {
 function parseCnbcNumber(val?: string | number | null): number | null {
   if (typeof val === 'number') return Number.isFinite(val) ? val : null;
   if (typeof val !== 'string') return null;
-  const cleaned = val.replace(/[,+%$\s€¥]/g, '');
+  const trimmed = val.trim().toUpperCase();
+  if (trimmed === 'UNCH' || trimmed === 'UNCHANGED') return 0;
+  const cleaned = trimmed.replace(/[,+%$\s€¥£]/g, '');
   if (!cleaned) return null;
   const num = Number(cleaned);
   return Number.isFinite(num) ? num : null;
@@ -70,23 +112,24 @@ interface CnbcFormattedQuote {
   currencyCode?: string;
 }
 
-interface CnbcParsedQuote {
+export interface CnbcParsedQuote {
   cnbcSymbol: string;
   price: number;
   changePercent: number;
   currencyCode: string;
+  name?: string;
   fallbackSeries: number[];
 }
 
-async function fetchCnbcBatchQuotes(
-  tickers: TickerConfig[]
+export async function fetchCnbcQuotesBySymbol(
+  cnbcSymbols: string[]
 ): Promise<Map<string, CnbcParsedQuote>> {
   const out = new Map<string, CnbcParsedQuote>();
-  const cnbcSymbols = Array.from(new Set(tickers.map(toCnbcSymbol)));
-  if (cnbcSymbols.length === 0) return out;
+  const unique = Array.from(new Set(cnbcSymbols.map((s) => s.trim().toUpperCase()).filter(Boolean)));
+  if (unique.length === 0) return out;
 
   const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(
-    cnbcSymbols.join('|')
+    unique.join('|')
   )}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
 
   const res = await fetch(url, {
@@ -104,7 +147,7 @@ async function fetchCnbcBatchQuotes(
 
   const json = (await res.json()) as {
     FormattedQuoteResult?: {
-      FormattedQuote?: CnbcFormattedQuote | CnbcFormattedQuote[];
+      FormattedQuote?: Array<CnbcFormattedQuote & { name?: string }> | (CnbcFormattedQuote & { name?: string });
     };
   };
 
@@ -131,12 +174,19 @@ async function fetchCnbcBatchQuotes(
       price,
       changePercent,
       currencyCode: row.currencyCode || '',
+      name: row.name,
       fallbackSeries:
         fallbackSeries.length >= 2 ? fallbackSeries : [price, price],
     });
   }
 
   return out;
+}
+
+async function fetchCnbcBatchQuotes(
+  tickers: TickerConfig[]
+): Promise<Map<string, CnbcParsedQuote>> {
+  return fetchCnbcQuotesBySymbol(tickers.map(toCnbcSymbol));
 }
 
 function downsample(values: number[], target: number = 16): number[] {
