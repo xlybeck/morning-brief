@@ -20,7 +20,7 @@ export function MastheadHero({
   fallbackGreeting,
 }: MastheadHeroProps) {
   return (
-    <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md">
       <div className="flex flex-wrap items-center gap-x-gutter-md gap-y-1 font-mono text-label-sm uppercase tabular-nums">
         <span className="text-primary">
           NO. {editionNumber} · {locationName.toUpperCase()}

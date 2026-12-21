@@ -160,8 +160,7 @@ function TemperatureArc({ points }: { points: Array<{ label: string; tempC: numb
 
 export function WeatherWidget({ weather }: { weather: WeatherBriefing }) {
   return (
-    <div className="lg:col-span-5">
-      <Card translucent variant="elevated">
+    <Card translucent variant="elevated">
         <header className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
           <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm uppercase text-tertiary min-w-0">
             <span className="truncate">{weather.locationName.toUpperCase()} · FORECAST</span>
@@ -209,6 +208,5 @@ export function WeatherWidget({ weather }: { weather: WeatherBriefing }) {
           ))}
         </div>
       </Card>
-    </div>
   );
 }

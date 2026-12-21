@@ -1,6 +1,6 @@
 export function MastheadSkeleton() {
   return (
-    <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+    <div className="flex flex-col gap-gutter-md">
       <div className="flex items-center gap-gutter-md">
         <div className="mb-skeleton h-3 w-28 rounded-sm" />
         <div className="mb-skeleton h-3 w-36 rounded-sm" />

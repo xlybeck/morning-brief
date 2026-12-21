@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { isModuleMock } from '@/lib/config';
+import { getWeatherEnvDefaults, isModuleMock } from '@/lib/config';
 
 const originalEnv = { ...process.env };
 
@@ -39,5 +39,23 @@ describe('isModuleMock', () => {
     expect(isModuleMock('markets')).toBe(false);
     expect(isModuleMock('news')).toBe(true);
     expect(isModuleMock('todos')).toBe(true);
+  });
+});
+
+describe('getWeatherEnvDefaults', () => {
+  it('rejects example.com User-Agent and falls back to the valid repo identifier', () => {
+    process.env.WEATHER_USER_AGENT =
+      'MorningEdition/1.0 (https://github.com/morning-edition/morning-brief; contact@example.com)';
+    expect(getWeatherEnvDefaults().userAgent).toBe(
+      'MorningEdition/1.0 (https://github.com/xlybeck/morning-brief)'
+    );
+  });
+
+  it('preserves a valid custom WEATHER_USER_AGENT', () => {
+    process.env.WEATHER_USER_AGENT =
+      'MyBriefing/2.0 (https://github.com/myorg/mybriefing)';
+    expect(getWeatherEnvDefaults().userAgent).toBe(
+      'MyBriefing/2.0 (https://github.com/myorg/mybriefing)'
+    );
   });
 });

@@ -143,22 +143,26 @@ export default async function HomePage() {
         >
           <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-end">
-              <WidgetErrorBoundary title="Lead Story">
-                <Suspense fallback={<MastheadSkeleton />}>
-                  <LeadStorySlot
-                    editionNumber={editionNumber}
-                    locationName={prefs.locationName}
-                    sunrise={sunrise}
-                    sunset={sunset}
-                    fallbackGreeting={greeting}
-                  />
-                </Suspense>
-              </WidgetErrorBoundary>
-              <WidgetErrorBoundary title="Weather">
-                <Suspense fallback={<div className="lg:col-span-5"><WeatherSkeleton /></div>}>
-                  <WeatherSlot prefs={prefs} />
-                </Suspense>
-              </WidgetErrorBoundary>
+              <div className="lg:col-span-7">
+                <WidgetErrorBoundary title="Lead Story">
+                  <Suspense fallback={<MastheadSkeleton />}>
+                    <LeadStorySlot
+                      editionNumber={editionNumber}
+                      locationName={prefs.locationName}
+                      sunrise={sunrise}
+                      sunset={sunset}
+                      fallbackGreeting={greeting}
+                    />
+                  </Suspense>
+                </WidgetErrorBoundary>
+              </div>
+              <div className="lg:col-span-5">
+                <WidgetErrorBoundary title="Weather">
+                  <Suspense fallback={<WeatherSkeleton />}>
+                    <WeatherSlot prefs={prefs} />
+                  </Suspense>
+                </WidgetErrorBoundary>
+              </div>
             </div>
           </div>
         </ParallaxBand>

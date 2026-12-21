@@ -55,16 +55,20 @@ export function getPublicSiteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 }
 
+const DEFAULT_WEATHER_USER_AGENT =
+  'MorningEdition/1.0 (https://github.com/xlybeck/morning-brief)';
+
 export function getWeatherEnvDefaults() {
   const lat = Number(process.env.WEATHER_LAT ?? 60.1699);
   const lon = Number(process.env.WEATHER_LON ?? 24.9384);
+  const rawUa = process.env.WEATHER_USER_AGENT?.trim();
+  const userAgent =
+    rawUa && !/example\.com/i.test(rawUa) ? rawUa : DEFAULT_WEATHER_USER_AGENT;
   return {
     locationName: process.env.WEATHER_LOCATION_NAME?.trim() || 'Helsinki',
     latitude: Number.isFinite(lat) ? lat : 60.1699,
     longitude: Number.isFinite(lon) ? lon : 24.9384,
-    userAgent:
-      process.env.WEATHER_USER_AGENT?.trim() ||
-      'MorningEdition/1.0 (https://github.com/xlybeck/morning-brief)',
+    userAgent,
   };
 }
 
