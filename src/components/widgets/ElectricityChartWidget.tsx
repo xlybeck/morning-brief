@@ -13,7 +13,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
     includeVat ? slot.priceCentsInclVat : slot.priceCentsNoVat;
 
   const formatValue = (cents: number | null) => {
-    if (cents === null || !Number.isFinite(cents)) return '—';
+    if (cents === null || !Number.isFinite(cents)) return '-';
     if (unit === 'EUR/kWh') {
       return `${(cents / 100).toFixed(4)} €/kWh`;
     }
@@ -79,7 +79,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">
               <span className="font-mono text-label-sm uppercase text-tertiary tabular-nums">
-                SPOT ELECTRICITY · 15-MIN INTERVAL ({data.windowStartLabel} → {data.windowEndLabel}) · {data.source}
+                15-MINUTE SPOT RATES · {data.windowStartLabel} TO {data.windowEndLabel}
               </span>
               <h2 className="font-headline text-headline-lg text-on-surface">
                 Today&apos;s Electricity Prices
@@ -177,7 +177,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
               <span className="font-mono text-mono-md text-success tabular-nums">
                 {data.lowestWindow
                   ? `${data.lowestWindow.startLabel}-${data.lowestWindow.endLabel} (${formatValue(lowWinCents)})`
-                  : '—'}
+                  : '-'}
               </span>
             </div>
             <div className="flex flex-col">
@@ -187,7 +187,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
               <span className="font-mono text-mono-md text-primary tabular-nums">
                 {data.peakSlot
                   ? `${data.peakSlot.timeLabel} (${formatValue(peakCents)})`
-                  : '—'}
+                  : '-'}
               </span>
             </div>
             <div className="flex flex-col ml-auto">
@@ -314,6 +314,62 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
                     23:45
                   </text>
                 </g>
+
+                {/* Hover guide line & floating tooltip */}
+                {hoveredIdx !== null && activeSlot
+                  ? (() => {
+                      const cx = chartLeft + hoveredIdx * slotStep + slotStep / 2;
+                      const tipW = 148;
+                      const tipH = 44;
+                      const tipX = Math.max(
+                        chartLeft,
+                        Math.min(chartRight - tipW, cx - tipW / 2)
+                      );
+                      const v = pickCents(activeSlot);
+                      const barY = v >= 0 ? valueToY(v) : zeroY;
+                      const tipY = Math.max(4, Math.min(chartTop, barY - tipH - 10));
+                      return (
+                        <g pointerEvents="none">
+                          <line
+                            x1={cx}
+                            y1={chartTop}
+                            x2={cx}
+                            y2={chartBottom}
+                            stroke="#F2BE71"
+                            strokeOpacity={0.5}
+                            strokeWidth={1}
+                            strokeDasharray="3 3"
+                          />
+                          <rect
+                            x={tipX}
+                            y={tipY}
+                            width={tipW}
+                            height={tipH}
+                            rx={4}
+                            fill="#1F2022"
+                            stroke="#4F4538"
+                            strokeWidth={1}
+                          />
+                          <text
+                            x={tipX + 10}
+                            y={tipY + 17}
+                            fill="#9C8F7F"
+                            className="font-mono text-[10px]"
+                          >
+                            {activeSlot.timeLabel}-{activeSlot.endTimeLabel}
+                          </text>
+                          <text
+                            x={tipX + 10}
+                            y={tipY + 34}
+                            fill="#E3E2E4"
+                            className="font-mono text-[12px]"
+                          >
+                            {formatValue(v)}
+                          </text>
+                        </g>
+                      );
+                    })()
+                  : null}
               </svg>
             </div>
           </div>

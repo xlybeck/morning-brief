@@ -24,14 +24,9 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
     <section id="dispatches" className="py-gutter-xl md:py-section border-b border-outline-variant">
       <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin flex flex-col gap-gutter-xl">
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
-          <div className="flex flex-col gap-gutter-xs">
-            <span className="font-mono text-label-sm uppercase text-primary">
-              GLOBAL &amp; REGIONAL WIRE
-            </span>
-            <h2 className="font-headline text-headline-lg text-on-surface">
-              Morning Dispatches
-            </h2>
-          </div>
+          <h2 className="font-headline text-headline-lg text-on-surface">
+            Morning Dispatches
+          </h2>
 
           <div
             className="flex flex-wrap items-center gap-gutter-sm"

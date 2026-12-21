@@ -5,29 +5,47 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import type { MarketQuote, MarketsBriefing, TickerConfig } from '@/types/briefing';
 
-function Sparkline({ values, positive }: { values: number[]; positive: boolean }) {
+function Sparkline({
+  id,
+  values,
+  positive,
+}: {
+  id: string;
+  values: number[];
+  positive: boolean;
+}) {
   if (values.length < 2) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = Math.max(0.0001, max - min);
-  const points = values
-    .map((v, i) => {
-      const x = 2 + (i / (values.length - 1)) * 76;
-      const y = 24 - ((v - min) / span) * 20;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+  const coords = values.map((v, i) => ({
+    x: 2 + (i / (values.length - 1)) * 74,
+    y: 23 - ((v - min) / span) * 18,
+  }));
+  const linePoints = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const areaPoints = `${coords[0].x.toFixed(1)},26 ${linePoints} ${coords[coords.length - 1].x.toFixed(1)},26`;
+  const stroke = positive ? '#6FCF97' : '#FFB4AB';
+  const last = coords[coords.length - 1];
+  const gradId = `spark-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   return (
-    <svg viewBox="0 0 80 28" className="w-20 h-7 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 80 28" className="w-20 h-7 shrink-0 overflow-visible" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={areaPoints} fill={`url(#${gradId})`} />
       <polyline
         fill="none"
-        stroke={positive ? '#6FCF97' : '#FFB4AB'}
+        stroke={stroke}
         strokeWidth="1.5"
         strokeLinejoin="round"
         strokeLinecap="round"
-        points={points}
+        points={linePoints}
       />
+      <circle cx={last.x} cy={last.y} r="2.2" fill={stroke} />
     </svg>
   );
 }
@@ -62,19 +80,11 @@ export function MarketsWidget({ initial }: { initial: MarketsBriefing }) {
   return (
     <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg">
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
-        <div className="flex flex-col gap-gutter-xs">
-          <span className="font-mono text-label-sm uppercase text-primary">
-            GLOBAL EQUITIES · WORLD INDICES &amp; WATCHLIST
-          </span>
-          <h2 className="font-headline text-headline-lg text-on-surface">
-            Financial Markets
-          </h2>
-        </div>
+        <h2 className="font-headline text-headline-lg text-on-surface">
+          Financial Markets
+        </h2>
 
         <div className="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Toggle tickers displayed">
-          <span className="font-mono text-label-sm uppercase text-outline mr-1">
-            TICKERS:
-          </span>
           {tickers.map((ticker) => (
             <button
               key={ticker.symbol}
@@ -96,7 +106,7 @@ export function MarketsWidget({ initial }: { initial: MarketsBriefing }) {
             className="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-sm border border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 ease-out"
           >
             <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
-            <span>Edit</span>
+            <span>Customize</span>
           </Link>
         </div>
       </header>
@@ -104,13 +114,13 @@ export function MarketsWidget({ initial }: { initial: MarketsBriefing }) {
       {quotes.length === 0 ? (
         <div className="bg-surface-container-low/90 border border-outline-variant rounded p-gutter-lg flex items-center justify-between gap-gutter-md">
           <p className="font-body text-body-sm text-on-surface-variant">
-            No tickers active. Toggle one above or configure custom tickers on the Setup screen.
+            No tickers active. Toggle one above or customize your watchlist in Preferences.
           </p>
           <Link
             href="/settings#tickers"
             className="font-label text-label-lg text-primary hover:underline shrink-0"
           >
-            Configure tickers
+            Customize watchlist
           </Link>
         </div>
       ) : (
@@ -118,7 +128,7 @@ export function MarketsWidget({ initial }: { initial: MarketsBriefing }) {
           {quotes.map((q) => (
             <article
               key={q.symbol}
-              className="bg-surface-container-low/90 backdrop-blur-[2px] border border-outline-variant rounded p-gutter-md flex flex-col justify-between gap-gutter-sm"
+              className="bg-surface-container-low/90 backdrop-blur-[2px] border border-outline-variant rounded p-gutter-md flex flex-col justify-between gap-gutter-sm transition-colors duration-120 ease-out hover:border-primary/60"
             >
               <div className="flex items-baseline justify-between gap-gutter-sm">
                 <span className="font-mono text-label-sm uppercase text-primary truncate">
@@ -142,7 +152,7 @@ export function MarketsWidget({ initial }: { initial: MarketsBriefing }) {
                     {q.name}
                   </div>
                 </div>
-                <Sparkline values={q.sparkline} positive={q.isPositive} />
+                <Sparkline id={q.symbol} values={q.sparkline} positive={q.isPositive} />
               </div>
             </article>
           ))}

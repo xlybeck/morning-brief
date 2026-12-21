@@ -25,9 +25,9 @@ const sourceCodePro = Source_Code_Pro({
 });
 
 export const metadata: Metadata = {
-  title: 'Morning Edition — Daily Front Page',
+  title: 'The Morning Edition',
   description:
-    'A calm, nocturnal editorial front page blending weather, 15-minute electricity spot prices, Flap Notes tasks, training, curated news wires, and Google Workspace.',
+    'A calm personal morning front page combining local weather, daily tasks, schedule, electricity prices, markets, and curated dispatches.',
 };
 
 export const viewport: Viewport = {

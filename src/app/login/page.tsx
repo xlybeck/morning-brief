@@ -1,20 +1,19 @@
 import { redirect } from 'next/navigation';
 import { signInWithGoogle } from '@/app/auth/actions';
 import { ParallaxBand } from '@/components/layout/ParallaxBand';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { ALLOWED_USER_EMAIL, isAllowedIdentity } from '@/lib/auth';
+import { isAllowedIdentity } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 const ERROR_MESSAGES: Record<string, string> = {
-  unauthorized: 'This private briefing is restricted to the authorized account.',
-  exchange_failed: 'Google sign-in could not be completed. Please try again.',
-  missing_code: 'Missing authorization code from Google sign-in.',
-  oauth_error: 'Unable to start Google sign-in. Please verify OAuth settings.',
-  unconfigured: 'Supabase authentication is not configured yet.',
+  unauthorized: 'This account does not have access to this briefing.',
+  exchange_failed: 'Sign-in could not be completed. Please try again.',
+  missing_code: 'Sign-in was interrupted. Please try again.',
+  oauth_error: 'Unable to start sign-in right now. Please try again.',
+  unconfigured: 'Sign-in is temporarily unavailable.',
 };
 
 export default async function LoginPage({
@@ -49,17 +48,11 @@ export default async function LoginPage({
       <div className="w-full max-w-md py-gutter-xl">
         <Card translucent variant="elevated" className="gap-gutter-lg p-gutter-xl">
           <div className="flex flex-col gap-gutter-sm">
-            <div className="flex items-center gap-gutter-sm">
-              <Badge variant="dot" ariaLabel="Private edition" />
-              <span className="font-mono text-label-sm uppercase text-primary">
-                PRIVATE EDITION
-              </span>
-            </div>
             <h1 className="font-display text-display-lg-mobile md:text-headline-lg text-on-surface tracking-tight">
               The Morning Edition
             </h1>
             <p className="font-body text-body-md text-on-surface-variant text-pretty">
-              Sign in with Google to access your personal daily briefing, live 15-minute spot curves, tasks, and curated dispatches.
+              Sign in to read today&apos;s briefing, tasks, schedule, electricity rates, and curated dispatches.
             </p>
           </div>
 
@@ -73,14 +66,23 @@ export default async function LoginPage({
           ) : null}
 
           <form action={signInWithGoogle} className="flex flex-col gap-gutter-sm">
-            <Button type="submit" variant="primary" className="w-full py-2.5">
-              Continue with Google
+            <Button type="submit" variant="primary" className="w-full py-2.5 gap-2">
+              <svg
+                viewBox="0 0 24 24"
+                className="w-4 h-4 shrink-0"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
+                />
+              </svg>
+              <span>Continue with Google</span>
             </Button>
           </form>
 
-          <footer className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm font-mono text-label-sm text-outline">
-            <span>AUTHORIZED ACCESS ONLY</span>
-            <span className="truncate">{ALLOWED_USER_EMAIL}</span>
+          <footer className="pt-gutter-sm border-t border-outline-variant flex items-center justify-center font-mono text-label-sm uppercase text-outline">
+            <span>PRIVATE ACCESS</span>
           </footer>
         </Card>
       </div>

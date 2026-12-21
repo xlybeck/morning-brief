@@ -82,19 +82,18 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
     }
   };
 
-  const sourceLabel =
-    initial.source === 'flap_notes'
-      ? 'SYNCED · FLAP NOTES'
-      : initial.source === 'supabase'
-        ? 'SYNCED · SUPABASE'
-        : 'PREVIEW · FLAP NOTES';
+  const completedCount = items.filter((item) => item.isCompleted).length;
+  const statusLabel =
+    items.length > 0 && openCount === 0
+      ? 'ALL CLEAR'
+      : `${completedCount} COMPLETED`;
 
   return (
     <Card variant="action" className="h-full">
       <div className="flex flex-col gap-gutter-md">
         <header className="flex items-baseline justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
           <h2 className="font-headline text-headline-md text-on-surface">
-            Flap Notes
+            Today&apos;s Tasks
           </h2>
           <span className="font-mono text-label-sm uppercase text-primary tabular-nums">
             {openCount} OF {items.length} OPEN
@@ -103,11 +102,11 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
 
         {initial.requiresAuth ? (
           <p className="font-body text-body-sm text-on-surface-variant">
-            Sign in with Google on the Setup screen to sync your daily Flap Notes checklist from Supabase.
+            Sign in to view and update today&apos;s tasks.
           </p>
         ) : (
           <fieldset className="flex flex-col gap-1">
-            <legend className="sr-only">Today&apos;s to-do items from Flap Notes</legend>
+            <legend className="sr-only">Today&apos;s tasks</legend>
             {items.length === 0 ? (
               <p className="font-body text-body-sm text-outline py-gutter-sm">
                 Nothing open for today. Enjoy the calm morning.
@@ -117,7 +116,7 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
                 <div key={item.id} className="flex items-start justify-between gap-2 group/row">
                   <div className="min-w-0 flex-1">
                     <Checkbox
-                      name="flap-tasks"
+                      name="daily-tasks"
                       checked={item.isCompleted}
                       onChange={(checked) => handleToggle(item.id, checked)}
                       title={item.title}
@@ -164,7 +163,7 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
       </div>
 
       <footer className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
-        <span className="font-mono text-label-sm text-outline">{sourceLabel}</span>
+        <span className="font-mono text-label-sm text-outline tabular-nums">{statusLabel}</span>
         <div className="flex items-center gap-gutter-md">
           {!initial.requiresAuth ? (
             <button
@@ -183,7 +182,7 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
               rel="noopener noreferrer"
               className="font-label text-label-lg text-primary hover:underline"
             >
-              Open notes
+              Open list
             </a>
           ) : null}
         </div>

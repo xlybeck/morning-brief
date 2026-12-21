@@ -46,7 +46,7 @@ export function TopBar({
     <header className="sticky top-0 z-40 bg-surface/92 backdrop-blur-md border-b border-outline-variant">
       <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm min-w-0">
-          <Badge variant="dot" ariaLabel={isMock ? 'Preview mock mode active' : 'Live feed active'} />
+          <Badge variant="dot" ariaLabel="Active edition" />
           <span
             suppressHydrationWarning
             className="font-mono text-label-sm uppercase text-on-surface-variant tabular-nums truncate"
@@ -103,13 +103,13 @@ export function TopBar({
 
           <Link
             href="/settings"
-            aria-label="Open setup and ticker configuration"
+            aria-label="Open preferences"
             className={`inline-flex items-center gap-1.5 font-mono text-label-sm uppercase transition-colors duration-120 ease-out ${
               isSettings ? 'text-primary' : 'text-on-surface-variant hover:text-primary'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden md:inline">Setup</span>
+            <span className="hidden md:inline">Preferences</span>
           </Link>
 
           <button

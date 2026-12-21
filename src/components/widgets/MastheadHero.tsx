@@ -1,5 +1,3 @@
-import { Badge } from '@/components/ui/Badge';
-
 interface MastheadHeroProps {
   editionNumber: number;
   locationName: string;
@@ -19,11 +17,11 @@ export function MastheadHero({
 }: MastheadHeroProps) {
   return (
     <div className="lg:col-span-7 flex flex-col gap-gutter-md">
-      <div className="flex flex-wrap items-center gap-gutter-sm">
-        <Badge variant="accent">
-          NO. {editionNumber} · {locationName.toUpperCase()} EDITION
-        </Badge>
-        <span className="font-mono text-label-sm uppercase text-outline tabular-nums">
+      <div className="flex flex-wrap items-center gap-x-gutter-md gap-y-1 font-mono text-label-sm uppercase tabular-nums">
+        <span className="text-primary">
+          NO. {editionNumber} · {locationName.toUpperCase()}
+        </span>
+        <span className="text-outline">
           SUNRISE {sunrise} · SUNSET {sunset}
         </span>
       </div>

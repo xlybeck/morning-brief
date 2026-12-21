@@ -35,7 +35,7 @@ async function getValidGoogleAccessToken(): Promise<
   if (!admin) {
     return {
       status: 'error',
-      message: 'SUPABASE_SERVICE_ROLE_KEY is required to read encrypted Google tokens.',
+      message: 'Calendar and mail sync is not available right now.',
     };
   }
 
@@ -68,7 +68,7 @@ async function getValidGoogleAccessToken(): Promise<
   if (!clientId || !clientSecret) {
     return {
       status: 'error',
-      message: 'Missing GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET for token refresh.',
+      message: 'Calendar and mail access needs to be reconnected.',
     };
   }
 
@@ -87,7 +87,7 @@ async function getValidGoogleAccessToken(): Promise<
   if (!refreshRes.ok) {
     return {
       status: 'error',
-      message: 'Google OAuth refresh failed. Please reconnect Google Workspace.',
+      message: 'Session expired. Please reconnect your calendar and mail.',
     };
   }
 
@@ -172,7 +172,7 @@ export async function fetchTodayCalendar(
     return {
       status: 'error',
       meetings: [],
-      errorMessage: `Google Calendar returned HTTP ${res.status}`,
+      errorMessage: 'Unable to load today\u0027s calendar right now.',
     };
   }
 
@@ -259,7 +259,7 @@ export async function fetchPriorityGmail(): Promise<WorkspaceGmailBriefing> {
     return {
       status: 'error',
       threads: [],
-      errorMessage: `Gmail API returned HTTP ${listRes.status}`,
+      errorMessage: 'Unable to load priority messages right now.',
     };
   }
 

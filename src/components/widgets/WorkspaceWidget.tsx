@@ -23,24 +23,20 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
         <div className="flex flex-col gap-gutter-md">
           <header className="flex items-baseline justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
             <h2 className="font-headline text-headline-md text-on-surface">
-              Google Workspace
+              Schedule &amp; Mail
             </h2>
             <span className="font-mono text-label-sm uppercase text-outline">
               OFFLINE
             </span>
           </header>
           <p className="font-body text-body-sm text-on-surface-variant text-pretty">
-            Connect Google Workspace with read-only access to view today&apos;s scheduled meetings with video links and priority Gmail threads requiring a reply.
+            Connect your account with read-only access to view today&apos;s meetings with video links and priority messages needing a reply.
           </p>
-          <ul className="font-mono text-label-sm text-outline flex flex-col gap-1">
-            <li>· gmail.readonly</li>
-            <li>· calendar.readonly</li>
-          </ul>
         </div>
         <footer className="pt-gutter-sm border-t border-outline-variant">
           <form action={connectGoogleWorkspace}>
             <Button type="submit" variant="primary" className="w-full">
-              Connect Google Workspace
+              Connect Calendar &amp; Mail
             </Button>
           </form>
         </footer>
@@ -63,7 +59,7 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
 
         {calendar.status === 'error' ? (
           <p className="font-body text-body-sm text-error py-2">
-            {calendar.errorMessage || 'Unable to reach Google Calendar.'}
+            {calendar.errorMessage || 'Unable to load today\u0027s calendar.'}
           </p>
         ) : calendar.meetings.length === 0 ? (
           <p className="font-body text-body-sm text-outline py-2">
@@ -109,22 +105,22 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
         )}
       </div>
 
-      {/* Gmail Priority Inbox */}
+      {/* Priority Mail */}
       <div className="flex flex-col gap-gutter-sm">
         <header className="flex items-baseline justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
           <h2 className="font-headline text-headline-md text-on-surface">
-            Gmail · Reply Needed
+            Priority Mail
           </h2>
           <Badge variant="numeric">{gmail.threads.length}</Badge>
         </header>
 
         {gmail.status === 'error' ? (
           <p className="font-body text-body-sm text-error py-2">
-            {gmail.errorMessage || 'Unable to reach Gmail.'}
+            {gmail.errorMessage || 'Unable to load priority messages.'}
           </p>
         ) : gmail.threads.length === 0 ? (
           <p className="font-body text-body-sm text-outline py-2">
-            Inbox clear — no priority threads awaiting follow-up.
+            Inbox clear. No priority messages awaiting follow-up.
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-outline-variant">

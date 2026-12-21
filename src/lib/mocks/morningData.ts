@@ -123,7 +123,7 @@ export function getMockElectricity(
 
   return finalizeElectricityBriefing(rawSlots, {
     region: 'FI',
-    source: 'Nord Pool 15m (Mock)',
+    source: 'Spot Market',
     dateLabel: p.isoDate,
     vatRate,
     includeVatDefault: prefs.electricityIncludeVat,
@@ -229,8 +229,8 @@ export function getMockTodos(now: Date = new Date()): TodosBriefing {
     {
       id: 'mock-1',
       source: 'mock',
-      title: 'Verify Supabase RLS policies for morning feed',
-      tag: 'ANTIGRAVITY · HIGH',
+      title: 'Review Q1 household budget and electricity contract renewal',
+      tag: 'FINANCE · HIGH',
       priority: 'high',
       isCompleted: false,
       dueDate: isoDate,
@@ -239,8 +239,8 @@ export function getMockTodos(now: Date = new Date()): TodosBriefing {
     {
       id: 'mock-2',
       source: 'mock',
-      title: 'Deploy 15-min Nord Pool price fetcher to Vercel',
-      tag: 'BACKEND · TODAY',
+      title: 'Pick up running shoes from the repair shop before 18:00',
+      tag: 'ERRAND · TODAY',
       priority: 'normal',
       isCompleted: false,
       dueDate: isoDate,
@@ -259,7 +259,7 @@ export function getMockTodos(now: Date = new Date()): TodosBriefing {
     {
       id: 'mock-4',
       source: 'mock',
-      title: 'Cache yr.no Helsinki locationforecast endpoint',
+      title: 'Book winter tire inspection for next week',
       tag: 'DONE · 06:15',
       priority: 'low',
       isCompleted: true,
@@ -343,36 +343,36 @@ export function getMockCalendarMeetings(now: Date = new Date()): CalendarMeeting
   return [
     make(
       'meet-1',
-      'Antigravity Architecture Sync',
+      'Weekly Planning Check-in',
       9,
       30,
       10,
       0,
       'https://meet.google.com/new',
       'MEET',
-      'Google Meet'
+      'Video Call'
     ),
     make(
       'meet-2',
-      'Design Critique w/ Mikko',
+      'Coffee & Project Catch-up',
       13,
       0,
       13,
       45,
       null,
       null,
-      'Studio 4B'
+      'Punavuori'
     ),
     make(
       'meet-3',
-      'Vercel Edge Billing Review',
+      'Quarterly Review Call',
       15,
       30,
       16,
       0,
       'https://zoom.us',
       'ZOOM',
-      'Zoom'
+      'Video Call'
     ),
   ];
 }
@@ -381,10 +381,10 @@ export function getMockGmailThreads(): GmailThreadItem[] {
   return [
     {
       id: 'thread-1',
-      senderName: 'Aino Lindholm',
-      senderEmail: 'aino@example.fi',
-      subject: 'Re: Supabase schema sign-off before 09:30 sync',
-      snippet: 'RLS policies look solid. Can you confirm the private schema grant before standup?',
+      senderName: 'Hotel Granvia Kyoto',
+      senderEmail: 'reservations@example.jp',
+      subject: 'Confirmation request for your February arrival time',
+      snippet: 'Please confirm your estimated check-in window so we can prepare your room early.',
       receivedLabel: '05:42',
       threadUrl: 'https://mail.google.com/mail/u/0/#inbox',
       isUnread: true,
@@ -392,10 +392,10 @@ export function getMockGmailThreads(): GmailThreadItem[] {
     },
     {
       id: 'thread-2',
-      senderName: 'GitHub Security',
-      senderEmail: 'noreply@github.com',
-      subject: 'Approve OAuth token rotation for Flap Notes bridge',
-      snippet: 'A fine-grained token refresh was requested from your primary repository settings.',
+      senderName: 'Nordic Running Club',
+      senderEmail: 'club@example.fi',
+      subject: 'Indoor track lane schedule updated for Thursday evening',
+      snippet: 'Threshold groups will start in lane 3 from 17:30. Warm-up corridor opens at 17:10.',
       receivedLabel: 'YESTERDAY',
       threadUrl: 'https://mail.google.com/mail/u/0/#inbox',
       isUnread: true,

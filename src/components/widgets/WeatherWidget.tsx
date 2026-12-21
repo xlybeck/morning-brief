@@ -115,6 +115,8 @@ function TemperatureArc({ points }: { points: Array<{ label: string; tempC: numb
     })
     .join(' ');
 
+  const areaD = `${pathD} L ${coords[coords.length - 1].x.toFixed(1)} ${height} L ${coords[0].x.toFixed(1)} ${height} Z`;
+
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -127,7 +129,12 @@ function TemperatureArc({ points }: { points: Array<{ label: string; tempC: numb
           <stop offset="55%" stopColor="#F2BE71" stopOpacity="0.95" />
           <stop offset="100%" stopColor="#A1CAFB" stopOpacity="0.7" />
         </linearGradient>
+        <linearGradient id="tempArcFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#A1CAFB" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#A1CAFB" stopOpacity="0" />
+        </linearGradient>
       </defs>
+      <path d={areaD} fill="url(#tempArcFill)" />
       <path
         d={pathD}
         fill="none"
@@ -156,10 +163,10 @@ export function WeatherWidget({ weather }: { weather: WeatherBriefing }) {
       <Card translucent variant="elevated">
         <header className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
           <span className="font-mono text-label-sm uppercase text-tertiary">
-            YR.NO · {weather.locationName.toUpperCase()}
+            {weather.locationName.toUpperCase()} · FORECAST
           </span>
           <span className="font-mono text-label-sm text-outline tabular-nums">
-            UPDATED {weather.updatedLabel}
+            H {weather.maxTempC}° / L {weather.minTempC}° · {weather.updatedLabel}
           </span>
         </header>
 

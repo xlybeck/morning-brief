@@ -94,7 +94,7 @@ export default async function HomePage() {
   const greeting = buildGreeting(parts.hour);
   const headline = `${greeting} Crisp Baltic frost, live 15-minute spot curves, and today's briefing on one page.`;
   const subhead =
-    'Your daily front page combining yr.no meteorology, Flap Notes tasks, Finnish 15-minute spot tariffs, curated regional dispatches, and Google Workspace.';
+    'Your daily front page bringing together local weather, tasks, training, electricity rates, curated dispatches, and your calendar.';
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -106,7 +106,7 @@ export default async function HomePage() {
       />
 
       <main id="top" className="flex-1">
-        {/* Band 1: Opening Editorial Masthead & yr.no Weather (3-plane Nano-Banana Parallax) */}
+        {/* Band 1: Opening Editorial Masthead & Weather (3-plane parallax) */}
         <ParallaxBand
           backdropSrc="/images/morning_horizon_parallax.jpg"
           backdropOpacity={0.56}
@@ -126,7 +126,7 @@ export default async function HomePage() {
                 headline={headline}
                 subhead={subhead}
               />
-              <WidgetErrorBoundary title="Weather (yr.no)">
+              <WidgetErrorBoundary title="Weather">
                 <Suspense fallback={<div className="lg:col-span-5"><WeatherSkeleton /></div>}>
                   <WeatherSlot prefs={prefs} />
                 </Suspense>
@@ -135,12 +135,12 @@ export default async function HomePage() {
           </div>
         </ParallaxBand>
 
-        {/* Band 2: Personal Telemetry Ledger (Flap Notes, Training, Meetings & Gmail) */}
+        {/* Band 2: Personal Telemetry Ledger (Tasks, Training, Schedule & Mail) */}
         <section id="telemetry" className="border-b border-outline-variant">
           <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
               <div className="lg:col-span-4 flex flex-col">
-                <WidgetErrorBoundary title="Flap Notes">
+                <WidgetErrorBoundary title="Today's Tasks">
                   <Suspense fallback={<CardModuleSkeleton rows={5} />}>
                     <FlapNotesSlot prefs={prefs} />
                   </Suspense>
@@ -154,7 +154,7 @@ export default async function HomePage() {
                 </WidgetErrorBoundary>
               </div>
               <div className="lg:col-span-4 flex flex-col">
-                <WidgetErrorBoundary title="Google Workspace">
+                <WidgetErrorBoundary title="Schedule & Mail">
                   <Suspense fallback={<CardModuleSkeleton rows={5} />}>
                     <WorkspaceSlot />
                   </Suspense>

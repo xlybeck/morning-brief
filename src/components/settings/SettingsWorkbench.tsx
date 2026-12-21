@@ -149,10 +149,10 @@ export function SettingsWorkbench({
             <span>Back to Front Page</span>
           </Link>
           <h1 className="font-headline text-headline-lg text-on-surface mt-1">
-            Briefing Setup &amp; Tickers
+            Preferences &amp; Watchlist
           </h1>
           <p className="font-body text-body-md text-on-surface-variant">
-            Define your Financial Markets watchlist, default Helsinki weather coordinates, electricity VAT display, and external integrations.
+            Manage your markets watchlist, weather location, electricity display defaults, and personal links.
           </p>
         </div>
 
@@ -250,7 +250,7 @@ export function SettingsWorkbench({
             </div>
             <div className="sm:col-span-3 flex flex-col gap-1">
               <label htmlFor="ticker-yahoo" className="font-mono text-label-sm uppercase text-outline">
-                Yahoo Symbol (opt.)
+                Feed Symbol (opt.)
               </label>
               <input
                 id="ticker-yahoo"
@@ -360,7 +360,7 @@ export function SettingsWorkbench({
         <Card variant="elevated">
           <header className="pb-gutter-sm border-b border-outline-variant">
             <h2 className="font-headline text-headline-md text-on-surface">
-              Weather Location (yr.no)
+              Weather Location
             </h2>
           </header>
 
@@ -474,7 +474,7 @@ export function SettingsWorkbench({
 
           <label className="flex flex-col gap-1">
             <span className="font-mono text-label-sm uppercase text-outline">
-              Training Dashboard URL
+              Training Dashboard Link
             </span>
             <input
               type="url"
@@ -489,11 +489,11 @@ export function SettingsWorkbench({
 
           <label className="flex flex-col gap-1">
             <span className="font-mono text-label-sm uppercase text-outline">
-              Flap Notes URL (optional)
+              Tasks App Link (optional)
             </span>
             <input
               type="url"
-              placeholder="https://flapnotes.example.com"
+              placeholder="https://tasks.example.com"
               value={prefs.flapNotesUrl}
               onChange={(e) => setPrefs((p) => ({ ...p, flapNotesUrl: e.target.value }))}
               className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
@@ -502,21 +502,21 @@ export function SettingsWorkbench({
         </Card>
       </div>
 
-      {/* Section 3: Google Workspace & Mode */}
+      {/* Section 3: Account & Calendar Sync */}
       <Card variant="action">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
             <h2 className="font-headline text-headline-md text-on-surface">
-              Google Workspace &amp; Auth
+              Account &amp; Calendar Sync
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant">
               {userEmail
-                ? `Connected as ${userEmail}. OAuth tokens are encrypted server-side in the private schema.`
+                ? `Signed in as ${userEmail}. Calendar and priority mail sync with read-only access.`
                 : !hasSupabase
-                  ? 'Running in local preview mode (Supabase environment variables are not configured yet).'
+                  ? 'Sign-in is not active in this session.'
                   : isMock
-                    ? 'USE_MOCK_DATA=true is active. Disable it in .env.local to read live APIs and Google Workspace.'
-                    : 'Connect Google to load today’s Calendar meetings and priority Gmail threads (read-only).'}
+                    ? 'Calendar and mail sync is ready once live connections are enabled.'
+                    : 'Connect your account to show today\u0027s meetings and priority messages (read-only).'}
             </p>
           </div>
 
@@ -524,18 +524,16 @@ export function SettingsWorkbench({
             {userEmail ? (
               <form action={signOut}>
                 <Button type="submit" variant="secondary">
-                  Disconnect
+                  Sign Out
                 </Button>
               </form>
             ) : hasSupabase ? (
               <form action={connectGoogleWorkspace}>
                 <Button type="submit" variant="primary">
-                  Connect Google Workspace
+                  Connect Calendar &amp; Mail
                 </Button>
               </form>
-            ) : (
-              <Badge variant="accent">Mock Preview Active</Badge>
-            )}
+            ) : null}
           </div>
         </div>
       </Card>
