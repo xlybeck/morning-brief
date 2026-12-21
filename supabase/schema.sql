@@ -70,6 +70,8 @@ create table if not exists morning_brief.user_settings (
   training_dashboard_url text,
   flap_notes_url text,
   tasks_board_id text,
+  news_topics jsonb not null default '["AI","Tech & Innovation","Semiconductors","Robotics"]'::jsonb,
+  news_sources jsonb not null default '[]'::jsonb,
   show_markets boolean not null default true,
   watchlist_tickers jsonb not null default '[
     {"symbol":"OMXH25","yahooSymbol":"^OMXH25","name":"Helsinki 25","exchange":"HEL","enabled":true},

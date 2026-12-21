@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import type { NewsBriefing, NewsRegion } from '@/types/briefing';
 
@@ -62,6 +64,13 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
                 {r.label.charAt(0) + r.label.slice(1).toLowerCase()}
               </button>
             ))}
+            <Link
+              href="/settings#news"
+              className="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-sm border border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 ease-out"
+            >
+              <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
+              <span>Customize</span>
+            </Link>
           </div>
         </header>
 
@@ -84,7 +93,7 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
                     {region.label}
                   </span>
                   <span className="font-mono text-label-sm text-outline truncate">
-                    {region.sources}
+                    {news.regionSources?.[region.key]?.join(' · ') || region.sources}
                   </span>
                 </div>
 

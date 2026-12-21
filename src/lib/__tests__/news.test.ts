@@ -8,6 +8,7 @@ import {
   selectLeadStory,
   stripHtmlAndDecode,
 } from '@/lib/integrations/news';
+import { isSafePublicUrl, normalizeNewsSourceUrl } from '@/lib/preferences';
 
 describe('news RSS parsing & deduplication', () => {
   it('strips HTML tags and decodes common and numeric entities', () => {
@@ -145,5 +146,53 @@ describe('news RSS parsing & deduplication', () => {
     expect(leadHighlights).toHaveLength(2);
     expect(new Set(leadHighlights.map((h) => h.shortSource)).size).toBe(2);
     expect(leadHighlights.some((h) => h.shortSource === 'MIT Tech Review')).toBe(false);
+  });
+
+  it('normalizes bare domains to site feeds, preserves RSS URLs, and blocks private hosts', () => {
+    expect(normalizeNewsSourceUrl('kauppalehti.fi')).toBe(
+      'https://news.google.com/rss/search?q=when:24h+site:kauppalehti.fi&ceid=US:en&hl=en-US&gl=US'
+    );
+    expect(normalizeNewsSourceUrl('https://www.economist.com')).toBe(
+      'https://news.google.com/rss/search?q=when:24h+site:economist.com&ceid=US:en&hl=en-US&gl=US'
+    );
+    expect(normalizeNewsSourceUrl('https://www.is.fi/rss/tuoreimmat.xml')).toBe(
+      'https://www.is.fi/rss/tuoreimmat.xml'
+    );
+    expect(isSafePublicUrl('http://127.0.0.1/feed')).toBe(false);
+    expect(isSafePublicUrl('http://169.254.169.254/latest')).toBe(false);
+    expect(normalizeNewsSourceUrl('http://localhost:3000/rss')).toBeNull();
+  });
+
+  it('prioritizes stories matching custom user topics in selectLeadStory', () => {
+    const now = new Date('2026-12-21T12:00:00Z');
+    const items = [
+      {
+        id: 'tech-generic',
+        region: 'world' as const,
+        sourceName: 'Wired',
+        shortSource: 'Wired',
+        title: 'New laptop design enters production',
+        summary: 'A refreshed aluminum shell brings modest battery improvements this spring.',
+        url: 'https://example.com/laptop',
+        publishedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
+        publishedLabel: '10:00',
+        relativeTime: '2h ago',
+      },
+      {
+        id: 'sport-match',
+        region: 'world' as const,
+        sourceName: 'Endurance Sports',
+        shortSource: 'Endurance',
+        title: 'Marathon training volume shifts toward polarized pacing',
+        summary: 'Coaches report stronger endurance sports adaptations with disciplined low-intensity base weeks.',
+        url: 'https://example.com/marathon',
+        publishedAt: new Date(now.getTime() - 3 * 3_600_000).toISOString(),
+        publishedLabel: '09:00',
+        relativeTime: '3h ago',
+      },
+    ];
+
+    const { leadStory } = selectLeadStory(items, now, ['Endurance Sports']);
+    expect(leadStory?.id).toBe('sport-match');
   });
 });

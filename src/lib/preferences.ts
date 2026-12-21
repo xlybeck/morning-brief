@@ -5,7 +5,7 @@ import {
   getIntegrationEnvDefaults,
   getWeatherEnvDefaults,
 } from './config';
-import type { TickerConfig, UserPreferences } from '@/types/briefing';
+import type { NewsSourceConfig, TickerConfig, UserPreferences } from '@/types/briefing';
 
 export const PREFERENCES_COOKIE_NAME = 'mb_preferences';
 
@@ -41,6 +41,290 @@ export const WEATHER_CITY_PRESETS = [
   { name: 'Tokyo', lat: 35.6762, lon: 139.6503 },
   { name: 'Stockholm', lat: 59.3293, lon: 18.0686 },
 ];
+
+export const DEFAULT_NEWS_TOPICS: string[] = [
+  'AI',
+  'Tech & Innovation',
+  'Semiconductors',
+  'Robotics',
+];
+
+export const PRESET_NEWS_TOPICS: string[] = [
+  'AI',
+  'Tech & Innovation',
+  'Semiconductors',
+  'Robotics',
+  'Energy & Climate',
+  'Nordic Economy',
+  'Finance & Markets',
+  'Science & Space',
+  'Endurance Sports',
+  'Japan',
+];
+
+export const DEFAULT_NEWS_SOURCES: NewsSourceConfig[] = [
+  // Lead Story (Tech, AI & Innovation)
+  {
+    id: 'mit-tech-review',
+    name: 'MIT Technology Review',
+    shortName: 'MIT Tech Review',
+    url: 'https://www.technologyreview.com/feed/',
+    placement: 'lead',
+    enabled: true,
+  },
+  {
+    id: 'ars-technica',
+    name: 'Ars Technica',
+    shortName: 'Ars Technica',
+    url: 'https://feeds.arstechnica.com/arstechnica/technology-lab',
+    placement: 'lead',
+    enabled: true,
+  },
+  {
+    id: 'techcrunch-ai',
+    name: 'TechCrunch',
+    shortName: 'TechCrunch',
+    url: 'https://techcrunch.com/category/artificial-intelligence/feed/',
+    placement: 'lead',
+    enabled: true,
+  },
+  {
+    id: 'the-verge',
+    name: 'The Verge',
+    shortName: 'The Verge',
+    url: 'https://www.theverge.com/rss/index.xml',
+    placement: 'lead',
+    enabled: true,
+  },
+  {
+    id: 'wired-lead',
+    name: 'Wired',
+    shortName: 'Wired',
+    url: 'https://www.wired.com/feed/rss',
+    placement: 'lead',
+    enabled: true,
+  },
+  // Finland
+  {
+    id: 'yle-news',
+    name: 'Yle News',
+    shortName: 'Yle',
+    url: 'https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS',
+    placement: 'finland',
+    enabled: true,
+  },
+  {
+    id: 'hs-fi',
+    name: 'Helsingin Sanomat',
+    shortName: 'HS',
+    url: 'https://www.hs.fi/rss/teasers/etusivu.xml',
+    placement: 'finland',
+    enabled: true,
+  },
+  // Europe
+  {
+    id: 'politico-eu',
+    name: 'Politico Europe',
+    shortName: 'Politico',
+    url: 'https://www.politico.eu/feed/',
+    placement: 'europe',
+    enabled: true,
+  },
+  {
+    id: 'euronews',
+    name: 'Euronews',
+    shortName: 'Euronews',
+    url: 'https://www.euronews.com/rss?level=theme&name=news',
+    placement: 'europe',
+    enabled: true,
+  },
+  {
+    id: 'bbc-europe',
+    name: 'BBC Europe',
+    shortName: 'BBC',
+    url: 'https://feeds.bbci.co.uk/news/world/europe/rss.xml',
+    placement: 'europe',
+    enabled: true,
+  },
+  // Japan
+  {
+    id: 'nhk-world',
+    name: 'NHK World',
+    shortName: 'NHK',
+    url: 'https://news.google.com/rss/search?q=when:24h+site:nhk.or.jp/nhkworld&ceid=US:en&hl=en-US&gl=US',
+    placement: 'japan',
+    enabled: true,
+  },
+  {
+    id: 'japan-times',
+    name: 'The Japan Times',
+    shortName: 'Japan Times',
+    url: 'https://www.japantimes.co.jp/feed/',
+    placement: 'japan',
+    enabled: true,
+  },
+  // Worldwide
+  {
+    id: 'bbc-world',
+    name: 'BBC World',
+    shortName: 'BBC',
+    url: 'https://feeds.bbci.co.uk/news/world/rss.xml',
+    placement: 'world',
+    enabled: true,
+  },
+  {
+    id: 'associated-press',
+    name: 'Associated Press',
+    shortName: 'AP',
+    url: 'https://news.google.com/rss/search?q=when:24h+site:apnews.com&ceid=US:en&hl=en-US&gl=US',
+    placement: 'world',
+    enabled: true,
+  },
+  {
+    id: 'reuters-world',
+    name: 'Reuters',
+    shortName: 'Reuters',
+    url: 'https://news.google.com/rss/search?q=when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US',
+    placement: 'world',
+    enabled: true,
+  },
+];
+
+export const PRESET_NEWS_SOURCES: NewsSourceConfig[] = [
+  {
+    id: 'kauppalehti-fi',
+    name: 'Kauppalehti',
+    shortName: 'KL',
+    url: 'https://news.google.com/rss/search?q=when:24h+site:kauppalehti.fi&ceid=FI:fi&hl=fi&gl=FI',
+    placement: 'finland',
+    enabled: true,
+  },
+  {
+    id: 'ilta-sanomat',
+    name: 'Ilta-Sanomat',
+    shortName: 'IS',
+    url: 'https://www.is.fi/rss/tuoreimmat.xml',
+    placement: 'finland',
+    enabled: true,
+  },
+  {
+    id: 'financial-times',
+    name: 'Financial Times',
+    shortName: 'FT',
+    url: 'https://www.ft.com/rss/home',
+    placement: 'europe',
+    enabled: true,
+  },
+  {
+    id: 'the-economist',
+    name: 'The Economist',
+    shortName: 'Economist',
+    url: 'https://www.economist.com/latest/rss.xml',
+    placement: 'world',
+    enabled: true,
+  },
+  {
+    id: 'hacker-news',
+    name: 'Hacker News',
+    shortName: 'HN',
+    url: 'https://hnrss.org/frontpage?points=100',
+    placement: 'lead',
+    enabled: true,
+  },
+  {
+    id: 'bloomberg-world',
+    name: 'Bloomberg',
+    shortName: 'Bloomberg',
+    url: 'https://news.google.com/rss/search?q=when:24h+site:bloomberg.com&ceid=US:en&hl=en-US&gl=US',
+    placement: 'world',
+    enabled: true,
+  },
+  {
+    id: 'nikkei-asia',
+    name: 'Nikkei Asia',
+    shortName: 'Nikkei Asia',
+    url: 'https://news.google.com/rss/search?q=when:24h+site:asia.nikkei.com&ceid=US:en&hl=en-US&gl=US',
+    placement: 'japan',
+    enabled: true,
+  },
+];
+
+/**
+ * Pure helper: validates that a URL uses http(s) and does not point to a
+ * loopback, link-local, or private network host.
+ */
+export function isSafePublicUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || !host.includes('.')) return false;
+    if (
+      host === 'localhost' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal')
+    ) {
+      return false;
+    }
+    const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4) {
+      const a = Number(ipv4[1]);
+      const b = Number(ipv4[2]);
+      if (a === 127 || a === 10 || a === 0) return false;
+      if (a === 169 && b === 254) return false;
+      if (a === 192 && b === 168) return false;
+      if (a === 172 && b >= 16 && b <= 31) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Pure helper: accepts either a direct RSS/Atom feed URL or a bare domain/homepage
+ * (e.g. "kauppalehti.fi" or "https://www.economist.com") and normalizes it into
+ * a safe live feed URL.
+ */
+export function normalizeNewsSourceUrl(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  if (!isSafePublicUrl(candidate)) return null;
+
+  const parsed = new URL(candidate);
+  const pathLower = parsed.pathname.toLowerCase();
+  const isLikelyFeed =
+    /rss|feed|atom|\.xml|\.json/i.test(pathLower) ||
+    /rss|feed|atom/i.test(parsed.search) ||
+    parsed.hostname.includes('hnrss.org') ||
+    parsed.hostname.includes('news.google.com');
+
+  if (isLikelyFeed) {
+    return parsed.toString();
+  }
+
+  const host = parsed.hostname.replace(/^www\./i, '');
+  if (!host || !host.includes('.')) return null;
+  return `https://news.google.com/rss/search?q=when:24h+site:${encodeURIComponent(host)}&ceid=US:en&hl=en-US&gl=US`;
+}
+
+export const newsSourceConfigSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1, 'Source name is required').max(40),
+  shortName: z.string().trim().min(1).max(20),
+  url: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .refine((v) => isSafePublicUrl(v), 'Enter a valid public feed URL or domain'),
+  placement: z.enum(['lead', 'finland', 'europe', 'japan', 'world']),
+  enabled: z.boolean(),
+});
 
 export const tickerConfigSchema = z.object({
   symbol: z
@@ -81,6 +365,8 @@ export const userPreferencesSchema = z.object({
   tasksBoardId: z.string().trim().max(64).default(''),
   showMarkets: z.boolean(),
   watchlistTickers: z.array(tickerConfigSchema).max(24),
+  newsTopics: z.array(z.string().trim().min(1).max(40)).max(20),
+  newsSources: z.array(newsSourceConfigSchema).max(30),
 });
 
 export const userPreferencesPatchSchema = userPreferencesSchema.partial();
@@ -105,6 +391,8 @@ export function getDefaultPreferences(): UserPreferences {
     tasksBoardId: '',
     showMarkets: integ.showMarkets,
     watchlistTickers: DEFAULT_TICKERS.map((t) => ({ ...t })),
+    newsTopics: [...DEFAULT_NEWS_TOPICS],
+    newsSources: DEFAULT_NEWS_SOURCES.map((s) => ({ ...s })),
   };
 }
 
@@ -131,5 +419,11 @@ export function mergePreferences(
     watchlistTickers: Array.isArray(override.watchlistTickers)
       ? override.watchlistTickers
       : base.watchlistTickers,
+    newsTopics: Array.isArray(override.newsTopics)
+      ? override.newsTopics
+      : base.newsTopics,
+    newsSources: Array.isArray(override.newsSources)
+      ? override.newsSources
+      : base.newsSources,
   };
 }

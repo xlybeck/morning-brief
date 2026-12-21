@@ -181,6 +181,17 @@ export interface WorkspaceGmailBriefing {
 
 export type NewsRegion = 'finland' | 'europe' | 'japan' | 'world';
 
+export type NewsSourcePlacement = NewsRegion | 'lead';
+
+export interface NewsSourceConfig {
+  id: string;
+  name: string;
+  shortName: string;
+  url: string;
+  placement: NewsSourcePlacement;
+  enabled: boolean;
+}
+
 export interface NewsItem {
   id: string;
   region: NewsRegion;
@@ -196,6 +207,7 @@ export interface NewsItem {
 
 export interface NewsBriefing {
   regions: Record<NewsRegion, NewsItem[]>;
+  regionSources?: Record<NewsRegion, string[]>;
   leadStory: NewsItem | null;
   leadHighlights: NewsItem[];
   fetchedAt: string;
@@ -247,4 +259,6 @@ export interface UserPreferences {
   tasksBoardId: string;
   showMarkets: boolean;
   watchlistTickers: TickerConfig[];
+  newsTopics: string[];
+  newsSources: NewsSourceConfig[];
 }

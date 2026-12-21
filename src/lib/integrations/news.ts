@@ -4,9 +4,20 @@ import { cache } from 'react';
 import { XMLParser } from 'fast-xml-parser';
 import { HELSINKI_TIMEZONE, isModuleMock } from '@/lib/config';
 import { getMockNews } from '@/lib/mocks/morningData';
+import {
+  DEFAULT_NEWS_SOURCES,
+  DEFAULT_NEWS_TOPICS,
+  isSafePublicUrl,
+} from '@/lib/preferences';
+import { getEffectivePreferences } from '@/lib/preferences-server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { formatLocalTime, formatRelativeTime } from '@/lib/time';
-import type { NewsBriefing, NewsItem, NewsRegion } from '@/types/briefing';
+import type {
+  NewsBriefing,
+  NewsItem,
+  NewsRegion,
+  UserPreferences,
+} from '@/types/briefing';
 
 interface FeedSource {
   region: NewsRegion;
@@ -14,122 +25,8 @@ interface FeedSource {
   shortSource: string;
   url: string;
   type: 'rss' | 'nhk_json';
+  isSearchFeed?: boolean;
 }
-
-const NEWS_FEEDS: FeedSource[] = [
-  // Finland
-  {
-    region: 'finland',
-    sourceName: 'Yle News',
-    shortSource: 'Yle',
-    url: 'https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS',
-    type: 'rss',
-  },
-  {
-    region: 'finland',
-    sourceName: 'Helsingin Sanomat',
-    shortSource: 'HS',
-    url: 'https://www.hs.fi/rss/teasers/etusivu.xml',
-    type: 'rss',
-  },
-  // Europe
-  {
-    region: 'europe',
-    sourceName: 'Politico Europe',
-    shortSource: 'Politico',
-    url: 'https://www.politico.eu/feed/',
-    type: 'rss',
-  },
-  {
-    region: 'europe',
-    sourceName: 'Euronews',
-    shortSource: 'Euronews',
-    url: 'https://www.euronews.com/rss?level=theme&name=news',
-    type: 'rss',
-  },
-  {
-    region: 'europe',
-    sourceName: 'BBC Europe',
-    shortSource: 'BBC',
-    url: 'https://feeds.bbci.co.uk/news/world/europe/rss.xml',
-    type: 'rss',
-  },
-  // Japan
-  {
-    region: 'japan',
-    sourceName: 'NHK World',
-    shortSource: 'NHK',
-    url: 'https://news.google.com/rss/search?q=when:24h+site:nhk.or.jp/nhkworld&ceid=US:en&hl=en-US&gl=US',
-    type: 'rss',
-  },
-  {
-    region: 'japan',
-    sourceName: 'The Japan Times',
-    shortSource: 'Japan Times',
-    url: 'https://www.japantimes.co.jp/feed/',
-    type: 'rss',
-  },
-  // Worldwide
-  {
-    region: 'world',
-    sourceName: 'BBC World',
-    shortSource: 'BBC',
-    url: 'https://feeds.bbci.co.uk/news/world/rss.xml',
-    type: 'rss',
-  },
-  {
-    region: 'world',
-    sourceName: 'Associated Press',
-    shortSource: 'AP',
-    url: 'https://news.google.com/rss/search?q=when:24h+site:apnews.com&ceid=US:en&hl=en-US&gl=US',
-    type: 'rss',
-  },
-  {
-    region: 'world',
-    sourceName: 'Reuters',
-    shortSource: 'Reuters',
-    url: 'https://news.google.com/rss/search?q=when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US',
-    type: 'rss',
-  },
-];
-
-const LEAD_TECH_FEEDS: FeedSource[] = [
-  {
-    region: 'world',
-    sourceName: 'MIT Technology Review',
-    shortSource: 'MIT Tech Review',
-    url: 'https://www.technologyreview.com/feed/',
-    type: 'rss',
-  },
-  {
-    region: 'world',
-    sourceName: 'Ars Technica',
-    shortSource: 'Ars Technica',
-    url: 'https://feeds.arstechnica.com/arstechnica/technology-lab',
-    type: 'rss',
-  },
-  {
-    region: 'world',
-    sourceName: 'TechCrunch',
-    shortSource: 'TechCrunch',
-    url: 'https://techcrunch.com/category/artificial-intelligence/feed/',
-    type: 'rss',
-  },
-  {
-    region: 'world',
-    sourceName: 'The Verge',
-    shortSource: 'The Verge',
-    url: 'https://www.theverge.com/rss/index.xml',
-    type: 'rss',
-  },
-  {
-    region: 'world',
-    sourceName: 'Wired',
-    shortSource: 'Wired',
-    url: 'https://www.wired.com/feed/rss',
-    type: 'rss',
-  },
-];
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
@@ -227,7 +124,7 @@ function hashUrl(url: string): string {
  */
 export function parseRssFeedXml(
   xml: string,
-  meta: { region: NewsRegion; sourceName: string; shortSource: string },
+  meta: { region: NewsRegion; sourceName: string; shortSource: string; isSearchFeed?: boolean },
   now: Date = new Date()
 ): NewsItem[] {
   const parsed = xmlParser.parse(xml) as {
@@ -242,9 +139,24 @@ export function parseRssFeedXml(
   for (const raw of itemsArr.slice(0, 10)) {
     if (!raw || typeof raw !== 'object') continue;
     const item = raw as Record<string, unknown>;
-    const title = stripHtmlAndDecode(extractText(item.title));
+    const rawTitle = stripHtmlAndDecode(extractText(item.title));
     const url = extractLink(item.link);
-    if (!title || !url || !/^https?:\/\//i.test(url)) continue;
+    if (!rawTitle || !url || !/^https?:\/\//i.test(url)) continue;
+
+    const extractedSource = meta.isSearchFeed
+      ? stripHtmlAndDecode(extractText(item.source))
+      : '';
+    const effectiveSourceName = extractedSource || meta.sourceName;
+    const effectiveShortSource = extractedSource
+      ? extractedSource.slice(0, 18)
+      : meta.shortSource;
+
+    const cleanedTitle = meta.isSearchFeed
+      ? rawTitle.replace(/\s+[-|]\s+[^-|]{2,40}$/, '').trim()
+      : rawTitle.replace(
+          /\s+[-|]\s+(Reuters|AP News|Associated Press|NHK WORLD-JAPAN(?:\s+NEWS)?|NHK World|NHK)$/i,
+          ''
+        );
 
     const rawDesc =
       extractText(item.description) ||
@@ -264,13 +176,10 @@ export function parseRssFeedXml(
     results.push({
       id: `${meta.region}-${hashUrl(url)}`,
       region: meta.region,
-      sourceName: meta.sourceName,
-      shortSource: meta.shortSource,
-      title: title.replace(
-        /\s+[-|]\s+(Reuters|AP News|Associated Press|NHK WORLD-JAPAN(?:\s+NEWS)?|NHK World|NHK)$/i,
-        ''
-      ),
-      summary: summary || `Latest dispatch from ${meta.sourceName}.`,
+      sourceName: effectiveSourceName,
+      shortSource: effectiveShortSource,
+      title: cleanedTitle || rawTitle,
+      summary: summary || `Latest dispatch from ${effectiveSourceName}.`,
       url,
       publishedAt: validDate.toISOString(),
       publishedLabel: formatLocalTime(validDate, HELSINKI_TIMEZONE),
@@ -306,50 +215,142 @@ export function deduplicateAndCapNews(items: NewsItem[], maxPerRegion: number = 
   return unique;
 }
 
-const LEAD_TOPIC_PATTERNS: RegExp[] = [
-  /\bai\b/i,
-  /artificial intelligence/i,
-  /\bllm\b/i,
-  /\bmodel\b/i,
-  /openai/i,
-  /anthropic/i,
-  /deepmind/i,
-  /gemini/i,
-  /nvidia/i,
-  /\bchip\b/i,
-  /semiconductor/i,
-  /quantum/i,
-  /robotics/i,
-  /\brobot\b/i,
-  /autonomous/i,
-  /compute/i,
-  /data center/i,
-  /software/i,
-  /cyber/i,
-  /startup/i,
-  /breakthrough/i,
-  /fusion/i,
-  /battery/i,
-  /\bspace\b/i,
-  /research/i,
-  /apple/i,
-  /google/i,
-  /microsoft/i,
-  /\bmeta\b/i,
-];
+const BUILTIN_TOPIC_KEYWORDS: Record<string, RegExp[]> = {
+  ai: [
+    /\bai\b/i,
+    /artificial intelligence/i,
+    /\bllm\b/i,
+    /openai/i,
+    /anthropic/i,
+    /deepmind/i,
+    /gemini/i,
+    /\bmodel\b/i,
+  ],
+  'tech & innovation': [
+    /software/i,
+    /compute/i,
+    /breakthrough/i,
+    /startup/i,
+    /quantum/i,
+    /cyber/i,
+    /\btech\b/i,
+    /apple/i,
+    /google/i,
+    /microsoft/i,
+    /\bmeta\b/i,
+  ],
+  semiconductors: [
+    /\bchip\b/i,
+    /semiconductor/i,
+    /nvidia/i,
+    /tsmc/i,
+    /\bfab\b/i,
+    /silicon/i,
+    /data center/i,
+  ],
+  robotics: [/robot/i, /robotics/i, /autonomous/i, /humanoid/i],
+  'energy & climate': [
+    /energy/i,
+    /\bgrid\b/i,
+    /battery/i,
+    /fusion/i,
+    /\bwind\b/i,
+    /solar/i,
+    /climate/i,
+    /nuclear/i,
+  ],
+  'nordic economy': [
+    /nordic/i,
+    /finland/i,
+    /helsinki/i,
+    /sweden/i,
+    /\becb\b/i,
+    /eurozone/i,
+    /economy/i,
+  ],
+  'finance & markets': [
+    /market/i,
+    /stocks/i,
+    /central bank/i,
+    /inflation/i,
+    /\bgdp\b/i,
+    /\bfed\b/i,
+    /earnings/i,
+  ],
+  'science & space': [
+    /\bspace\b/i,
+    /rocket/i,
+    /nasa/i,
+    /science/i,
+    /research/i,
+    /physics/i,
+    /biotech/i,
+  ],
+  'endurance sports': [
+    /marathon/i,
+    /running/i,
+    /cycling/i,
+    /triathlon/i,
+    /endurance/i,
+    /training/i,
+  ],
+  japan: [/japan/i, /tokyo/i, /\byen\b/i, /\bboj\b/i, /kyoto/i],
+};
+
+const CORE_TECH_TOPICS = new Set([
+  'ai',
+  'tech & innovation',
+  'semiconductors',
+  'robotics',
+]);
+
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 /**
- * Pure helper (exported for unit tests): ranks Tech/AI/Innovation candidates
- * by recency, topic relevance, editorial substance, and outlet diversity.
+ * Pure helper (exported for unit tests): builds regex matchers from user topics.
+ */
+export function buildTopicPatterns(topics: string[]): RegExp[] {
+  const patterns: RegExp[] = [];
+  for (const rawTopic of topics) {
+    const clean = rawTopic.trim();
+    if (!clean) continue;
+    const lower = clean.toLowerCase();
+    const builtin = BUILTIN_TOPIC_KEYWORDS[lower];
+    if (builtin) {
+      patterns.push(...builtin);
+      continue;
+    }
+    patterns.push(new RegExp(escapeRegex(clean), 'i'));
+    const words = clean
+      .split(/[\s&,/]+/)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 4);
+    for (const w of words) {
+      patterns.push(new RegExp(`\\b${escapeRegex(w)}\\b`, 'i'));
+    }
+  }
+  return patterns;
+}
+
+/**
+ * Pure helper (exported for unit tests): ranks lead candidates by recency,
+ * user-defined topic relevance, editorial substance, and outlet diversity.
  */
 export function selectLeadStory(
   candidates: NewsItem[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  topics: string[] = DEFAULT_NEWS_TOPICS
 ): { leadStory: NewsItem | null; leadHighlights: NewsItem[] } {
   const unique = deduplicateAndCapNews(candidates, 30);
   if (unique.length === 0) {
     return { leadStory: null, leadHighlights: [] };
   }
+
+  const patterns = buildTopicPatterns(
+    topics.length > 0 ? topics : DEFAULT_NEWS_TOPICS
+  );
 
   const scored = unique
     .map((item) => {
@@ -366,11 +367,11 @@ export function selectLeadStory(
       }
 
       let topicScore = 0;
-      for (const rx of LEAD_TOPIC_PATTERNS) {
+      for (const rx of patterns) {
         if (rx.test(item.title)) topicScore += 8;
         else if (rx.test(item.summary)) topicScore += 3;
       }
-      topicScore = Math.min(36, topicScore);
+      topicScore = Math.min(40, topicScore);
 
       const hasSubstance =
         item.summary.length >= 50 && !item.summary.startsWith('Latest dispatch from');
@@ -485,14 +486,67 @@ async function persistNewsCache(regions: Record<NewsRegion, NewsItem[]>) {
   }
 }
 
-export async function fetchNewsBriefing(now: Date = new Date()): Promise<NewsBriefing> {
+export async function fetchNewsBriefing(
+  prefs?: Pick<UserPreferences, 'newsTopics' | 'newsSources'>,
+  now: Date = new Date()
+): Promise<NewsBriefing> {
   if (isModuleMock('news')) {
     return getMockNews(now);
   }
 
-  const [regionalSettled, techSettled] = await Promise.all([
-    Promise.allSettled(NEWS_FEEDS.map((source) => fetchSingleFeed(source, now))),
-    Promise.allSettled(LEAD_TECH_FEEDS.map((source) => fetchSingleFeed(source, now))),
+  const configuredSources =
+    Array.isArray(prefs?.newsSources) && prefs.newsSources.length > 0
+      ? prefs.newsSources
+      : DEFAULT_NEWS_SOURCES;
+  const activeSources = configuredSources.filter(
+    (s) => s.enabled && isSafePublicUrl(s.url)
+  );
+
+  const topics =
+    Array.isArray(prefs?.newsTopics) && prefs.newsTopics.length > 0
+      ? prefs.newsTopics
+      : DEFAULT_NEWS_TOPICS;
+
+  const regionalFeeds: FeedSource[] = activeSources
+    .filter((s): s is typeof s & { placement: NewsRegion } => s.placement !== 'lead')
+    .map((s) => ({
+      region: s.placement,
+      sourceName: s.name,
+      shortSource: s.shortName,
+      url: s.url,
+      type: 'rss',
+      isSearchFeed: s.url.includes('news.google.com/rss/search'),
+    }));
+
+  const leadFeeds: FeedSource[] = activeSources
+    .filter((s) => s.placement === 'lead')
+    .map((s) => ({
+      region: 'world',
+      sourceName: s.name,
+      shortSource: s.shortName,
+      url: s.url,
+      type: 'rss',
+      isSearchFeed: s.url.includes('news.google.com/rss/search'),
+    }));
+
+  // Dynamically add up to 3 live topic feeds for custom/non-core topics
+  const extraTopics = topics
+    .filter((t) => !CORE_TECH_TOPICS.has(t.trim().toLowerCase()))
+    .slice(0, 3);
+  for (const topic of extraTopics) {
+    leadFeeds.push({
+      region: 'world',
+      sourceName: topic,
+      shortSource: topic.slice(0, 18),
+      url: `https://news.google.com/rss/search?q=when:24h+${encodeURIComponent(topic)}&ceid=US:en&hl=en-US&gl=US`,
+      type: 'rss',
+      isSearchFeed: true,
+    });
+  }
+
+  const [regionalSettled, leadSettled] = await Promise.all([
+    Promise.allSettled(regionalFeeds.map((source) => fetchSingleFeed(source, now))),
+    Promise.allSettled(leadFeeds.map((source) => fetchSingleFeed(source, now))),
   ]);
 
   const buckets: Record<NewsRegion, NewsItem[]> = {
@@ -504,7 +558,7 @@ export async function fetchNewsBriefing(now: Date = new Date()): Promise<NewsBri
 
   regionalSettled.forEach((result, idx) => {
     if (result.status === 'fulfilled') {
-      const region = NEWS_FEEDS[idx].region;
+      const region = regionalFeeds[idx].region;
       buckets[region].push(...result.value);
     }
   });
@@ -516,23 +570,37 @@ export async function fetchNewsBriefing(now: Date = new Date()): Promise<NewsBri
     world: deduplicateAndCapNews(buckets.world, 5),
   };
 
-  const techCandidates: NewsItem[] = [];
-  techSettled.forEach((result) => {
+  const regionSources: Record<NewsRegion, string[]> = {
+    finland: [],
+    europe: [],
+    japan: [],
+    world: [],
+  };
+  for (const feed of regionalFeeds) {
+    const label = feed.shortSource.toUpperCase();
+    if (!regionSources[feed.region].includes(label)) {
+      regionSources[feed.region].push(label);
+    }
+  }
+
+  const leadCandidates: NewsItem[] = [];
+  leadSettled.forEach((result) => {
     if (result.status === 'fulfilled') {
-      techCandidates.push(...result.value);
+      leadCandidates.push(...result.value);
     }
   });
 
   const leadPool =
-    techCandidates.length > 0
-      ? techCandidates
+    leadCandidates.length > 0
+      ? leadCandidates
       : [...regions.world, ...regions.europe, ...regions.finland];
-  const { leadStory, leadHighlights } = selectLeadStory(leadPool, now);
+  const { leadStory, leadHighlights } = selectLeadStory(leadPool, now, topics);
 
   void persistNewsCache(regions);
 
   return {
     regions,
+    regionSources,
     leadStory,
     leadHighlights,
     fetchedAt: now.toISOString(),
@@ -545,4 +613,7 @@ const memoize =
     ? cache
     : <T extends (...args: never[]) => unknown>(fn: T): T => fn;
 
-export const getCachedNewsBriefing = memoize(() => fetchNewsBriefing());
+export const getCachedNewsBriefing = memoize(async () => {
+  const prefs = await getEffectivePreferences();
+  return fetchNewsBriefing(prefs);
+});

@@ -8,7 +8,7 @@ import {
   parsePreferencesCookie,
 } from '@/lib/preferences';
 import { createClient } from '@/lib/supabase/server';
-import type { TickerConfig, UserPreferences } from '@/types/briefing';
+import type { NewsSourceConfig, TickerConfig, UserPreferences } from '@/types/briefing';
 
 function isValidTimeZone(tz: string): boolean {
   try {
@@ -156,6 +156,14 @@ export async function getEffectivePreferences(): Promise<UserPreferences> {
     watchlistTickers: Array.isArray(data.watchlist_tickers)
       ? (data.watchlist_tickers as TickerConfig[])
       : defaults.watchlistTickers,
+    newsTopics:
+      Array.isArray(data.news_topics) && data.news_topics.length > 0
+        ? (data.news_topics as string[])
+        : defaults.newsTopics,
+    newsSources:
+      Array.isArray(data.news_sources) && data.news_sources.length > 0
+        ? (data.news_sources as NewsSourceConfig[])
+        : defaults.newsSources,
   };
 
   const merged = mergePreferences(defaults, dbPrefs);

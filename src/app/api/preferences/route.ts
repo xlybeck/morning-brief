@@ -53,6 +53,8 @@ export async function PATCH(request: Request) {
               tasks_board_id: updated.tasksBoardId || null,
               show_markets: updated.showMarkets,
               watchlist_tickers: updated.watchlistTickers,
+              news_topics: updated.newsTopics,
+              news_sources: updated.newsSources,
             },
             { onConflict: 'user_id' }
           );
@@ -63,17 +65,18 @@ export async function PATCH(request: Request) {
     }
 
     const response = NextResponse.json(updated);
-    response.cookies.set(
-      PREFERENCES_COOKIE_NAME,
-      encodeURIComponent(JSON.stringify(updated)),
-      {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365,
-      }
-    );
+    let cookiePayload = encodeURIComponent(JSON.stringify(updated));
+    if (cookiePayload.length > 3600) {
+      const compact = { ...updated, newsSources: undefined };
+      cookiePayload = encodeURIComponent(JSON.stringify(compact));
+    }
+    response.cookies.set(PREFERENCES_COOKIE_NAME, cookiePayload, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+    });
 
     return response;
   } catch (err) {

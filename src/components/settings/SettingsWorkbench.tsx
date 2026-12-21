@@ -1,14 +1,50 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowDown, ArrowLeft, ArrowUp, Check, LocateFixed, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, LocateFixed, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { connectGoogleWorkspace, signOut } from '@/app/auth/actions';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { PRESET_TICKER_CATALOG, WEATHER_CITY_PRESETS } from '@/lib/preferences';
-import type { KanbanBoardOption, TickerConfig, UserPreferences } from '@/types/briefing';
+import {
+  DEFAULT_NEWS_SOURCES,
+  DEFAULT_NEWS_TOPICS,
+  PRESET_NEWS_SOURCES,
+  PRESET_NEWS_TOPICS,
+  PRESET_TICKER_CATALOG,
+  WEATHER_CITY_PRESETS,
+  normalizeNewsSourceUrl,
+} from '@/lib/preferences';
+import type {
+  KanbanBoardOption,
+  NewsSourceConfig,
+  NewsSourcePlacement,
+  TickerConfig,
+  UserPreferences,
+} from '@/types/briefing';
+
+const PLACEMENT_LABELS: Record<NewsSourcePlacement, string> = {
+  lead: 'Lead Story',
+  finland: 'Finland',
+  europe: 'Europe',
+  japan: 'Japan',
+  world: 'Worldwide',
+};
+
+function getHostLabel(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.hostname.includes('news.google.com')) {
+      const q = parsed.searchParams.get('q') || '';
+      const siteMatch = q.match(/site:([^\s]+)/i);
+      if (siteMatch) return siteMatch[1];
+    }
+    return parsed.hostname.replace(/^www\./i, '');
+  } catch {
+    return rawUrl;
+  }
+}
 
 interface SettingsWorkbenchProps {
   initialPrefs: UserPreferences;
@@ -35,6 +71,131 @@ export function SettingsWorkbench({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState<string | null>(null);
+  const [newTopic, setNewTopic] = useState('');
+  const [topicError, setTopicError] = useState<string | null>(null);
+  const [newSourceName, setNewSourceName] = useState('');
+  const [newSourceUrl, setNewSourceUrl] = useState('');
+  const [newSourcePlacement, setNewSourcePlacement] = useState<NewsSourcePlacement>('lead');
+  const [sourceError, setSourceError] = useState<string | null>(null);
+
+  const addTopic = (raw: string) => {
+    setTopicError(null);
+    const topic = raw.trim();
+    if (!topic) return;
+    if (topic.length > 40) {
+      setTopicError('Keep topic names under 40 characters.');
+      return;
+    }
+    if (prefs.newsTopics.some((t) => t.toLowerCase() === topic.toLowerCase())) {
+      setTopicError(`"${topic}" is already in your topics.`);
+      return;
+    }
+    if (prefs.newsTopics.length >= 20) {
+      setTopicError('Maximum of 20 topics reached.');
+      return;
+    }
+    const nextPrefs = { ...prefs, newsTopics: [...prefs.newsTopics, topic] };
+    setPrefs(nextPrefs);
+    setNewTopic('');
+    void persist(nextPrefs);
+  };
+
+  const removeTopic = (topic: string) => {
+    const nextPrefs = {
+      ...prefs,
+      newsTopics: prefs.newsTopics.filter((t) => t !== topic),
+    };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
+
+  const addCustomNewsSource = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSourceError(null);
+    const name = newSourceName.trim();
+    if (!name) {
+      setSourceError('Enter a source name.');
+      return;
+    }
+    const normalizedUrl = normalizeNewsSourceUrl(newSourceUrl);
+    if (!normalizedUrl) {
+      setSourceError('Enter a valid public feed URL or domain (e.g. kauppalehti.fi).');
+      return;
+    }
+    if (prefs.newsSources.some((s) => s.url.toLowerCase() === normalizedUrl.toLowerCase())) {
+      setSourceError('This source is already in your list.');
+      return;
+    }
+    if (prefs.newsSources.length >= 30) {
+      setSourceError('Maximum of 30 news sources reached.');
+      return;
+    }
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 24);
+    const baseId = slug || 'source';
+    let uniqueId = baseId;
+    let suffix = 2;
+    while (prefs.newsSources.some((s) => s.id === uniqueId)) {
+      uniqueId = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    const entry: NewsSourceConfig = {
+      id: uniqueId,
+      name,
+      shortName: name.slice(0, 16),
+      url: normalizedUrl,
+      placement: newSourcePlacement,
+      enabled: true,
+    };
+    const nextPrefs = { ...prefs, newsSources: [...prefs.newsSources, entry] };
+    setPrefs(nextPrefs);
+    setNewSourceName('');
+    setNewSourceUrl('');
+    void persist(nextPrefs);
+  };
+
+  const addPresetNewsSource = (preset: NewsSourceConfig) => {
+    if (prefs.newsSources.some((s) => s.id === preset.id || s.url === preset.url)) return;
+    const nextPrefs = {
+      ...prefs,
+      newsSources: [...prefs.newsSources, { ...preset, enabled: true }],
+    };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
+
+  const toggleNewsSource = (id: string) => {
+    const nextPrefs = {
+      ...prefs,
+      newsSources: prefs.newsSources.map((s) =>
+        s.id === id ? { ...s, enabled: !s.enabled } : s
+      ),
+    };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
+
+  const removeNewsSource = (id: string) => {
+    const nextPrefs = {
+      ...prefs,
+      newsSources: prefs.newsSources.filter((s) => s.id !== id),
+    };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
+
+  const resetNewsDefaults = () => {
+    const nextPrefs = {
+      ...prefs,
+      newsTopics: [...DEFAULT_NEWS_TOPICS],
+      newsSources: DEFAULT_NEWS_SOURCES.map((s) => ({ ...s })),
+    };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
 
   const handleUseCurrentLocation = () => {
     if (locating) return;
@@ -194,6 +355,13 @@ export function SettingsWorkbench({
   const availablePresets = PRESET_TICKER_CATALOG.filter(
     (preset) => !prefs.watchlistTickers.some((t) => t.symbol === preset.symbol)
   );
+  const availableTopicPresets = PRESET_NEWS_TOPICS.filter(
+    (topic) => !prefs.newsTopics.some((t) => t.toLowerCase() === topic.toLowerCase())
+  );
+  const availableSourcePresets = PRESET_NEWS_SOURCES.filter(
+    (preset) =>
+      !prefs.newsSources.some((s) => s.id === preset.id || s.url === preset.url)
+  );
 
   return (
     <div className="max-w-5xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
@@ -210,7 +378,7 @@ export function SettingsWorkbench({
             Preferences &amp; Watchlist
           </h1>
           <p className="font-body text-body-md text-on-surface-variant">
-            Manage your markets watchlist, weather location, electricity display defaults, and personal links.
+            Manage your markets watchlist, news sources and topics, weather location, electricity defaults, and personal links.
           </p>
         </div>
 
@@ -413,7 +581,225 @@ export function SettingsWorkbench({
         </Card>
       </section>
 
-      {/* Section 2: Weather & Electricity Defaults */}
+      {/* Section 2: News Sources & Topics */}
+      <section id="news" className="flex flex-col gap-gutter-md">
+        <Card variant="elevated" className="gap-gutter-lg">
+          <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+            <div>
+              <h2 className="font-headline text-headline-md text-on-surface">
+                News Sources &amp; Topics
+              </h2>
+              <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
+                Choose topics that guide your lead story and manage the publications shown across your briefing.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resetNewsDefaults}
+              className="font-mono text-label-sm uppercase text-outline hover:text-primary transition-colors duration-120 cursor-pointer shrink-0 w-fit"
+            >
+              Reset defaults
+            </button>
+          </header>
+
+          {/* Topics of Interest */}
+          <div className="flex flex-col gap-gutter-sm">
+            <span className="font-mono text-label-sm uppercase text-outline">
+              Topics of Interest
+            </span>
+            <div className="flex flex-wrap gap-gutter-xs">
+              {prefs.newsTopics.length === 0 ? (
+                <span className="font-body text-body-sm text-outline">
+                  No custom topics selected. Add one below to prioritize matching stories.
+                </span>
+              ) : (
+                prefs.newsTopics.map((topic) => (
+                  <span
+                    key={topic}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-primary/60 bg-surface-container-high font-mono text-label-sm uppercase text-primary"
+                  >
+                    <span>{topic}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeTopic(topic)}
+                      aria-label={`Remove topic ${topic}`}
+                      className="text-primary/80 hover:text-error cursor-pointer"
+                    >
+                      <X className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addTopic(newTopic);
+              }}
+              className="flex flex-col sm:flex-row gap-gutter-sm sm:items-center pt-1"
+            >
+              <input
+                type="text"
+                placeholder="Add topic (e.g. Nordic Energy, Cycling, AI)"
+                value={newTopic}
+                onChange={(e) => setNewTopic(e.target.value)}
+                className="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+              />
+              <Button type="submit" variant="secondary" className="whitespace-nowrap shrink-0">
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>Add Topic</span>
+              </Button>
+            </form>
+            {topicError ? (
+              <p className="font-mono text-label-sm text-error">{topicError}</p>
+            ) : null}
+
+            {availableTopicPresets.length > 0 ? (
+              <div className="flex flex-wrap gap-gutter-xs pt-1">
+                {availableTopicPresets.map((topic) => (
+                  <button
+                    key={topic}
+                    type="button"
+                    onClick={() => addTopic(topic)}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" aria-hidden="true" />
+                    <span>{topic}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          {/* News Sources */}
+          <div className="flex flex-col gap-gutter-md pt-gutter-md border-t border-outline-variant">
+            <span className="font-mono text-label-sm uppercase text-outline">
+              Publications &amp; Feeds
+            </span>
+
+            <form
+              onSubmit={addCustomNewsSource}
+              className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm items-end"
+            >
+              <div className="sm:col-span-3 flex flex-col gap-1">
+                <label htmlFor="source-name" className="font-mono text-label-sm uppercase text-outline">
+                  Name
+                </label>
+                <input
+                  id="source-name"
+                  type="text"
+                  placeholder="Kauppalehti"
+                  value={newSourceName}
+                  onChange={(e) => setNewSourceName(e.target.value)}
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-4 flex flex-col gap-1">
+                <label htmlFor="source-url" className="font-mono text-label-sm uppercase text-outline">
+                  Feed URL or Domain
+                </label>
+                <input
+                  id="source-url"
+                  type="text"
+                  placeholder="kauppalehti.fi or https://.../rss"
+                  value={newSourceUrl}
+                  onChange={(e) => setNewSourceUrl(e.target.value)}
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div className="sm:col-span-3 flex flex-col gap-1">
+                <label htmlFor="source-placement" className="font-mono text-label-sm uppercase text-outline">
+                  Section
+                </label>
+                <select
+                  id="source-placement"
+                  value={newSourcePlacement}
+                  onChange={(e) => setNewSourcePlacement(e.target.value as NewsSourcePlacement)}
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                >
+                  <option value="lead">Lead Story</option>
+                  <option value="finland">Finland</option>
+                  <option value="europe">Europe</option>
+                  <option value="japan">Japan</option>
+                  <option value="world">Worldwide</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <Button type="submit" variant="primary" className="w-full whitespace-nowrap">
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Add</span>
+                </Button>
+              </div>
+            </form>
+
+            {sourceError ? (
+              <p className="font-mono text-label-sm text-error -mt-2">{sourceError}</p>
+            ) : null}
+
+            <div className="flex flex-col divide-y divide-outline-variant border-t border-outline-variant">
+              {prefs.newsSources.map((source) => (
+                <div
+                  key={source.id}
+                  className="py-2.5 flex flex-wrap items-center justify-between gap-gutter-sm"
+                >
+                  <div className="flex items-center gap-gutter-md min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={source.enabled}
+                      onChange={() => toggleNewsSource(source.id)}
+                      aria-label={`Enable ${source.name}`}
+                      className="mb-checkbox"
+                    />
+                    <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-gutter-sm min-w-0">
+                      <span className="font-body text-body-md text-on-surface truncate">
+                        {source.name}
+                      </span>
+                      <span className="font-mono text-label-sm text-primary uppercase shrink-0">
+                        {PLACEMENT_LABELS[source.placement]}
+                      </span>
+                      <span className="font-mono text-label-sm text-outline truncate">
+                        {getHostLabel(source.url)}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeNewsSource(source.id)}
+                    aria-label={`Remove ${source.name}`}
+                    className="p-1.5 rounded-sm border border-outline-variant text-outline hover:border-error hover:text-error cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {availableSourcePresets.length > 0 ? (
+              <div className="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-sm">
+                <span className="font-mono text-label-sm uppercase text-outline">
+                  Quick-Add Sources
+                </span>
+                <div className="flex flex-wrap gap-gutter-sm">
+                  {availableSourcePresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => addPresetNewsSource(preset)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" aria-hidden="true" />
+                      <span>{preset.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </Card>
+      </section>
+
+      {/* Section 3: Weather & Electricity Defaults */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
         <Card variant="elevated">
           <header className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
