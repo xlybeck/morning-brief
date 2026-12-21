@@ -1,69 +1,235 @@
-import Image from "next/image";
+import { Suspense } from 'react';
+import { EditorialFooter } from '@/components/layout/EditorialFooter';
+import { ParallaxBand } from '@/components/layout/ParallaxBand';
+import { TopBar } from '@/components/layout/TopBar';
+import { WidgetErrorBoundary } from '@/components/layout/WidgetErrorBoundary';
+import {
+  CardModuleSkeleton,
+  ElectricitySkeleton,
+  MarketsSkeleton,
+  NewsSkeleton,
+  WeatherSkeleton,
+} from '@/components/ui/WidgetSkeleton';
+import { ElectricityChartWidget } from '@/components/widgets/ElectricityChartWidget';
+import { FlapNotesWidget } from '@/components/widgets/FlapNotesWidget';
+import { MarketsWidget } from '@/components/widgets/MarketsWidget';
+import { MastheadHero } from '@/components/widgets/MastheadHero';
+import { NewsBroadsheet } from '@/components/widgets/NewsBroadsheet';
+import { TrainingWidget } from '@/components/widgets/TrainingWidget';
+import { WeatherWidget } from '@/components/widgets/WeatherWidget';
+import { WorkspaceWidget } from '@/components/widgets/WorkspaceWidget';
+import { HELSINKI_TIMEZONE, isMockMode } from '@/lib/config';
+import { fetchElectricityBriefing } from '@/lib/integrations/electricity';
+import { fetchTodosBriefing } from '@/lib/integrations/flapNotes';
+import { fetchPriorityGmail, fetchTodayCalendar } from '@/lib/integrations/googleWorkspace';
+import { fetchMarketsBriefing } from '@/lib/integrations/markets';
+import { fetchNewsBriefing } from '@/lib/integrations/news';
+import { fetchTrainingBriefing } from '@/lib/integrations/training';
+import { fetchWeatherBriefing } from '@/lib/integrations/weather';
+import { getEffectivePreferences } from '@/lib/preferences-server';
+import {
+  calculateSunTimes,
+  formatMastheadDate,
+  getDayOfYear,
+  getLocalDateParts,
+} from '@/lib/time';
+import type { UserPreferences } from '@/types/briefing';
 
-export default function Home() {
+export const dynamic = 'force-dynamic';
+
+function buildGreeting(hour: number): string {
+  if (hour < 5) return 'Good morning.';
+  if (hour < 12) return 'Good morning.';
+  if (hour < 17) return 'Good afternoon.';
+  return 'Good evening.';
+}
+
+async function WeatherSlot({ prefs }: { prefs: UserPreferences }) {
+  const weather = await fetchWeatherBriefing(prefs);
+  return <WeatherWidget weather={weather} />;
+}
+
+async function FlapNotesSlot({ prefs }: { prefs: UserPreferences }) {
+  const todos = await fetchTodosBriefing(prefs.flapNotesUrl || undefined);
+  return <FlapNotesWidget initial={todos} />;
+}
+
+async function TrainingSlot({ prefs }: { prefs: UserPreferences }) {
+  const training = await fetchTrainingBriefing(prefs);
+  return <TrainingWidget training={training} />;
+}
+
+async function WorkspaceSlot() {
+  const [calendar, gmail] = await Promise.all([
+    fetchTodayCalendar(),
+    fetchPriorityGmail(),
+  ]);
+  return <WorkspaceWidget calendar={calendar} gmail={gmail} />;
+}
+
+async function MarketsSlot({ prefs }: { prefs: UserPreferences }) {
+  const markets = await fetchMarketsBriefing(prefs);
+  return <MarketsWidget initial={markets} />;
+}
+
+async function NewsSlot() {
+  const news = await fetchNewsBriefing();
+  return <NewsBroadsheet news={news} />;
+}
+
+async function ElectricitySlot({ prefs }: { prefs: UserPreferences }) {
+  const elec = await fetchElectricityBriefing(prefs);
+  return <ElectricityChartWidget data={elec} />;
+}
+
+export default async function HomePage() {
+  const now = new Date();
+  const prefs = await getEffectivePreferences();
+  const mock = isMockMode();
+  const tz = prefs.timezone || HELSINKI_TIMEZONE;
+  const parts = getLocalDateParts(now, tz);
+  const editionNumber = getDayOfYear(now, tz);
+  const { sunrise, sunset } = calculateSunTimes(now, prefs.latitude, prefs.longitude, tz);
+
+  const greeting = buildGreeting(parts.hour);
+  const headline = `${greeting} Crisp Baltic frost, live 15-minute spot curves, and today's briefing on one page.`;
+  const subhead =
+    'Your daily front page combining yr.no meteorology, Flap Notes tasks, Finnish 15-minute spot tariffs, curated regional dispatches, and Google Workspace.';
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="min-h-screen flex flex-col">
+      <TopBar
+        initialTimestamp={formatMastheadDate(now, tz)}
+        showMarkets={prefs.showMarkets}
+        isMock={mock}
+        timezone={tz}
+      />
+
+      <main id="top" className="flex-1">
+        {/* Band 1: Opening Editorial Masthead & yr.no Weather (3-plane Nano-Banana Parallax) */}
+        <ParallaxBand
+          backdropSrc="/images/morning_horizon_parallax.jpg"
+          backdropOpacity={0.56}
+          midgroundSrc="/images/parallax/baltic-archipelago-mid.webp"
+          midgroundClassName="object-cover object-right-bottom"
+          midgroundOpacity={0.92}
+          veilVariant="masthead"
+          className="border-b border-outline-variant"
+        >
+          <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-end">
+              <MastheadHero
+                editionNumber={editionNumber}
+                locationName={prefs.locationName}
+                sunrise={sunrise}
+                sunset={sunset}
+                headline={headline}
+                subhead={subhead}
+              />
+              <WidgetErrorBoundary title="Weather (yr.no)">
+                <Suspense fallback={<div className="lg:col-span-5"><WeatherSkeleton /></div>}>
+                  <WeatherSlot prefs={prefs} />
+                </Suspense>
+              </WidgetErrorBoundary>
+            </div>
+          </div>
+        </ParallaxBand>
+
+        {/* Band 2: Personal Telemetry Ledger (Flap Notes, Training, Meetings & Gmail) */}
+        <section id="telemetry" className="border-b border-outline-variant">
+          <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
+              <div className="lg:col-span-4 flex flex-col">
+                <WidgetErrorBoundary title="Flap Notes">
+                  <Suspense fallback={<CardModuleSkeleton rows={5} />}>
+                    <FlapNotesSlot prefs={prefs} />
+                  </Suspense>
+                </WidgetErrorBoundary>
+              </div>
+              <div className="lg:col-span-4 flex flex-col">
+                <WidgetErrorBoundary title="Today's Training">
+                  <Suspense fallback={<CardModuleSkeleton rows={4} />}>
+                    <TrainingSlot prefs={prefs} />
+                  </Suspense>
+                </WidgetErrorBoundary>
+              </div>
+              <div className="lg:col-span-4 flex flex-col">
+                <WidgetErrorBoundary title="Google Workspace">
+                  <Suspense fallback={<CardModuleSkeleton rows={5} />}>
+                    <WorkspaceSlot />
+                  </Suspense>
+                </WidgetErrorBoundary>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Band 3: Financial Markets Watchlist (configurable via /settings) */}
+        {prefs.showMarkets ? (
+          <ParallaxBand
+            id="markets"
+            backdropSrc="/images/city_skyline_dusk.jpg"
+            backdropOpacity={0.34}
+            midgroundSrc="/images/parallax/helsinki-harbor-mid.webp"
+            midgroundClassName="object-cover object-bottom"
+            midgroundOpacity={0.85}
+            veilVariant="dusk"
+            className="border-b border-outline-variant"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <WidgetErrorBoundary title="Financial Markets">
+              <Suspense
+                fallback={
+                  <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl">
+                    <MarketsSkeleton />
+                  </div>
+                }
+              >
+                <MarketsSlot prefs={prefs} />
+              </Suspense>
+            </WidgetErrorBoundary>
+          </ParallaxBand>
+        ) : null}
+
+        {/* Band 4: Morning Dispatches (Finland, Europe, Japan, Worldwide) */}
+        <WidgetErrorBoundary title="Morning Dispatches">
+          <Suspense
+            fallback={
+              <section className="py-gutter-xl md:py-section border-b border-outline-variant">
+                <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin">
+                  <NewsSkeleton />
+                </div>
+              </section>
+            }
           >
-            Documentation
-          </a>
-        </div>
+            <NewsSlot />
+          </Suspense>
+        </WidgetErrorBoundary>
+
+        {/* Band 5: 15-Minute Electricity Spot Prices (Now -> 23:45 Europe/Helsinki) */}
+        <ParallaxBand
+          id="electricity"
+          backdropSrc="/images/nordic_forest_mist.jpg"
+          backdropOpacity={0.34}
+          midgroundSrc="/images/parallax/nordic-spruce-near.webp"
+          midgroundClassName="object-cover object-bottom"
+          midgroundOpacity={0.95}
+          veilVariant="forest"
+        >
+          <WidgetErrorBoundary title="Today's Electricity Prices">
+            <Suspense
+              fallback={
+                <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl">
+                  <ElectricitySkeleton />
+                </div>
+              }
+            >
+              <ElectricitySlot prefs={prefs} />
+            </Suspense>
+          </WidgetErrorBoundary>
+        </ParallaxBand>
       </main>
+
+      <EditorialFooter isMock={mock} />
     </div>
   );
 }
