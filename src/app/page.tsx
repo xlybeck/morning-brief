@@ -7,6 +7,7 @@ import {
   CardModuleSkeleton,
   ElectricitySkeleton,
   MarketsSkeleton,
+  MastheadSkeleton,
   NewsSkeleton,
   WeatherSkeleton,
 } from '@/components/ui/WidgetSkeleton';
@@ -23,7 +24,7 @@ import { fetchElectricityBriefing } from '@/lib/integrations/electricity';
 import { fetchTodosBriefing } from '@/lib/integrations/flapNotes';
 import { fetchPriorityGmail, fetchTodayCalendar } from '@/lib/integrations/googleWorkspace';
 import { fetchMarketsBriefing } from '@/lib/integrations/markets';
-import { fetchNewsBriefing } from '@/lib/integrations/news';
+import { getCachedNewsBriefing } from '@/lib/integrations/news';
 import { fetchTrainingBriefing } from '@/lib/integrations/training';
 import { fetchWeatherBriefing } from '@/lib/integrations/weather';
 import { getEffectivePreferences } from '@/lib/preferences-server';
@@ -72,8 +73,35 @@ async function MarketsSlot({ prefs }: { prefs: UserPreferences }) {
   return <MarketsWidget initial={markets} />;
 }
 
+async function LeadStorySlot({
+  editionNumber,
+  locationName,
+  sunrise,
+  sunset,
+  fallbackGreeting,
+}: {
+  editionNumber: number;
+  locationName: string;
+  sunrise: string;
+  sunset: string;
+  fallbackGreeting: string;
+}) {
+  const news = await getCachedNewsBriefing();
+  return (
+    <MastheadHero
+      editionNumber={editionNumber}
+      locationName={locationName}
+      sunrise={sunrise}
+      sunset={sunset}
+      leadStory={news.leadStory}
+      leadHighlights={news.leadHighlights}
+      fallbackGreeting={fallbackGreeting}
+    />
+  );
+}
+
 async function NewsSlot() {
-  const news = await fetchNewsBriefing();
+  const news = await getCachedNewsBriefing();
   return <NewsBroadsheet news={news} />;
 }
 
@@ -92,9 +120,6 @@ export default async function HomePage() {
   const { sunrise, sunset } = calculateSunTimes(now, prefs.latitude, prefs.longitude, tz);
 
   const greeting = buildGreeting(parts.hour);
-  const headline = `${greeting} Crisp Baltic frost, live 15-minute spot curves, and today's briefing on one page.`;
-  const subhead =
-    'Your daily front page bringing together local weather, tasks, training, electricity rates, curated dispatches, and your calendar.';
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -106,7 +131,7 @@ export default async function HomePage() {
       />
 
       <main id="top" className="flex-1">
-        {/* Band 1: Opening Editorial Masthead & Weather (3-plane parallax) */}
+        {/* Band 1: Opening Lead Story & Weather (3-plane parallax) */}
         <ParallaxBand
           backdropSrc="/images/morning_horizon_parallax.jpg"
           backdropOpacity={0.56}
@@ -118,14 +143,17 @@ export default async function HomePage() {
         >
           <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-end">
-              <MastheadHero
-                editionNumber={editionNumber}
-                locationName={prefs.locationName}
-                sunrise={sunrise}
-                sunset={sunset}
-                headline={headline}
-                subhead={subhead}
-              />
+              <WidgetErrorBoundary title="Lead Story">
+                <Suspense fallback={<MastheadSkeleton />}>
+                  <LeadStorySlot
+                    editionNumber={editionNumber}
+                    locationName={prefs.locationName}
+                    sunrise={sunrise}
+                    sunset={sunset}
+                    fallbackGreeting={greeting}
+                  />
+                </Suspense>
+              </WidgetErrorBoundary>
               <WidgetErrorBoundary title="Weather">
                 <Suspense fallback={<div className="lg:col-span-5"><WeatherSkeleton /></div>}>
                   <WeatherSlot prefs={prefs} />

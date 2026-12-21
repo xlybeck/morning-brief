@@ -8,6 +8,35 @@ export function isMockMode(): boolean {
   return !hasSupabaseConfig();
 }
 
+export type LiveModuleKey =
+  | 'news'
+  | 'weather'
+  | 'todos'
+  | 'training'
+  | 'workspace'
+  | 'markets'
+  | 'electricity';
+
+const DEFAULT_LIVE_MODULES: ReadonlySet<LiveModuleKey> = new Set([
+  'news',
+  'weather',
+]);
+
+export function isModuleMock(module: LiveModuleKey): boolean {
+  if (!isMockMode()) return false;
+  const override = process.env.LIVE_MODULES;
+  if (override !== undefined) {
+    const enabled = new Set(
+      override
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+    );
+    return !enabled.has(module);
+  }
+  return !DEFAULT_LIVE_MODULES.has(module);
+}
+
 export function hasSupabaseConfig(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
@@ -35,7 +64,7 @@ export function getWeatherEnvDefaults() {
     longitude: Number.isFinite(lon) ? lon : 24.9384,
     userAgent:
       process.env.WEATHER_USER_AGENT?.trim() ||
-      'MorningEdition/1.0 (https://github.com/morning-edition/morning-brief; contact@example.com)',
+      'MorningEdition/1.0 (https://github.com/xlybeck/morning-brief)',
   };
 }
 

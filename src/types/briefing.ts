@@ -19,8 +19,13 @@ export interface WeatherHourSlot {
   windSpeedMs: number;
 }
 
+export type LocationMode = 'auto' | 'manual';
+
+export type LocationSource = 'gps' | 'ip' | 'manual' | 'default';
+
 export interface WeatherBriefing {
   locationName: string;
+  locationSource?: LocationSource;
   updatedAt: string;
   updatedLabel: string;
   currentTempC: number;
@@ -181,6 +186,8 @@ export interface NewsItem {
 
 export interface NewsBriefing {
   regions: Record<NewsRegion, NewsItem[]>;
+  leadStory: NewsItem | null;
+  leadHighlights: NewsItem[];
   fetchedAt: string;
   isMock: boolean;
 }
@@ -220,6 +227,8 @@ export interface UserPreferences {
   latitude: number;
   longitude: number;
   timezone: string;
+  locationMode: LocationMode;
+  locationSource?: LocationSource;
   electricityIncludeVat: boolean;
   electricityVatRate: number;
   electricityUnit: ElectricityUnit;

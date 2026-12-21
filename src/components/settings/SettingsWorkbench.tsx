@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, LocateFixed, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { connectGoogleWorkspace, signOut } from '@/app/auth/actions';
 import { Badge } from '@/components/ui/Badge';
@@ -31,6 +31,62 @@ export function SettingsWorkbench({
   const [tickerError, setTickerError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
+
+  const handleUseCurrentLocation = () => {
+    if (locating) return;
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setLocationMessage('Location services are unavailable in this browser.');
+      return;
+    }
+    setLocating(true);
+    setLocationMessage(null);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `/api/location/resolve?lat=${encodeURIComponent(String(latitude))}&lon=${encodeURIComponent(String(longitude))}`
+          );
+          if (!res.ok) throw new Error('Resolve failed');
+          const resolved = (await res.json()) as {
+            locationName: string;
+            latitude: number;
+            longitude: number;
+          };
+          const timezone =
+            Intl.DateTimeFormat().resolvedOptions().timeZone || prefs.timezone;
+          const next: UserPreferences = {
+            ...prefs,
+            locationMode: 'auto',
+            locationSource: 'gps',
+            locationName: resolved.locationName,
+            latitude: resolved.latitude,
+            longitude: resolved.longitude,
+            timezone,
+          };
+          setPrefs(next);
+          await persist(next);
+          setLocationMessage(`Detected ${resolved.locationName}.`);
+        } catch {
+          setLocationMessage('Unable to detect your location right now.');
+        } finally {
+          setLocating(false);
+        }
+      },
+      (err) => {
+        setLocating(false);
+        setLocationMessage(
+          err.code === err.PERMISSION_DENIED
+            ? 'Location access was declined.'
+            : 'Unable to detect your location right now.'
+        );
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 }
+    );
+  };
 
   const persist = async (next: UserPreferences) => {
     setSaveState('saving');
@@ -358,11 +414,74 @@ export function SettingsWorkbench({
       {/* Section 2: Weather & Electricity Defaults */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
         <Card variant="elevated">
-          <header className="pb-gutter-sm border-b border-outline-variant">
+          <header className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
             <h2 className="font-headline text-headline-md text-on-surface">
               Weather Location
             </h2>
+            <div
+              role="group"
+              aria-label="Location mode"
+              className="inline-flex rounded-sm border border-outline-variant overflow-hidden"
+            >
+              <button
+                type="button"
+                aria-pressed={prefs.locationMode === 'auto'}
+                onClick={() =>
+                  setPrefs((p) => ({
+                    ...p,
+                    locationMode: 'auto',
+                    locationSource: undefined,
+                  }))
+                }
+                className={`px-2.5 py-1 font-mono text-label-sm uppercase cursor-pointer transition-colors duration-120 ${
+                  prefs.locationMode === 'auto'
+                    ? 'bg-surface-container-high text-primary'
+                    : 'bg-surface-container-lowest text-outline hover:text-on-surface'
+                }`}
+              >
+                Automatic
+              </button>
+              <button
+                type="button"
+                aria-pressed={prefs.locationMode === 'manual'}
+                onClick={() =>
+                  setPrefs((p) => ({
+                    ...p,
+                    locationMode: 'manual',
+                    locationSource: 'manual',
+                  }))
+                }
+                className={`px-2.5 py-1 font-mono text-label-sm uppercase border-l border-outline-variant cursor-pointer transition-colors duration-120 ${
+                  prefs.locationMode === 'manual'
+                    ? 'bg-surface-container-high text-primary'
+                    : 'bg-surface-container-lowest text-outline hover:text-on-surface'
+                }`}
+              >
+                Fixed City
+              </button>
+            </div>
           </header>
+
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleUseCurrentLocation}
+              disabled={locating}
+              className="gap-1.5"
+            >
+              <LocateFixed
+                className={`w-3.5 h-3.5 ${locating ? 'animate-pulse text-primary' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{locating ? 'Locating...' : 'Use My Current Location'}</span>
+            </Button>
+            {locationMessage ? (
+              <span className="font-mono text-label-sm text-outline">
+                {locationMessage}
+              </span>
+            ) : null}
+          </div>
 
           <div className="flex flex-wrap gap-gutter-xs">
             {WEATHER_CITY_PRESETS.map((city) => (
@@ -372,6 +491,8 @@ export function SettingsWorkbench({
                 onClick={() =>
                   setPrefs((p) => ({
                     ...p,
+                    locationMode: 'manual',
+                    locationSource: 'manual',
                     locationName: city.name,
                     latitude: city.lat,
                     longitude: city.lon,
@@ -394,7 +515,14 @@ export function SettingsWorkbench({
               <input
                 type="text"
                 value={prefs.locationName}
-                onChange={(e) => setPrefs((p) => ({ ...p, locationName: e.target.value }))}
+                onChange={(e) =>
+                  setPrefs((p) => ({
+                    ...p,
+                    locationMode: 'manual',
+                    locationSource: 'manual',
+                    locationName: e.target.value,
+                  }))
+                }
                 className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
               />
             </label>
@@ -405,7 +533,14 @@ export function SettingsWorkbench({
                   type="number"
                   step="0.0001"
                   value={prefs.latitude}
-                  onChange={(e) => setPrefs((p) => ({ ...p, latitude: Number(e.target.value) }))}
+                  onChange={(e) =>
+                    setPrefs((p) => ({
+                      ...p,
+                      locationMode: 'manual',
+                      locationSource: 'manual',
+                      latitude: Number(e.target.value),
+                    }))
+                  }
                   className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
                 />
               </label>
@@ -415,7 +550,14 @@ export function SettingsWorkbench({
                   type="number"
                   step="0.0001"
                   value={prefs.longitude}
-                  onChange={(e) => setPrefs((p) => ({ ...p, longitude: Number(e.target.value) }))}
+                  onChange={(e) =>
+                    setPrefs((p) => ({
+                      ...p,
+                      locationMode: 'manual',
+                      locationSource: 'manual',
+                      longitude: Number(e.target.value),
+                    }))
+                  }
                   className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
                 />
               </label>

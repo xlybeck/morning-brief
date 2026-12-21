@@ -1,5 +1,5 @@
 import 'server-only';
-import { getWeatherEnvDefaults, isMockMode } from '@/lib/config';
+import { getWeatherEnvDefaults, isModuleMock } from '@/lib/config';
 import { getMockWeather } from '@/lib/mocks/morningData';
 import { calculateSunTimes, formatLocalTime } from '@/lib/time';
 import type { UserPreferences, WeatherBriefing, WeatherHourSlot, WeatherSymbolKey } from '@/types/briefing';
@@ -97,8 +97,8 @@ export async function fetchWeatherBriefing(
   prefs: UserPreferences,
   now: Date = new Date()
 ): Promise<WeatherBriefing> {
-  if (isMockMode()) {
-    return getMockWeather(prefs, now);
+  if (isModuleMock('weather')) {
+    return { ...getMockWeather(prefs, now), locationSource: prefs.locationSource };
   }
 
   const env = getWeatherEnvDefaults();
@@ -116,13 +116,13 @@ export async function fetchWeatherBriefing(
   });
 
   if (!res.ok) {
-    throw new Error(`yr.no API responded with HTTP ${res.status}`);
+    throw new Error('Weather forecast is temporarily unavailable.');
   }
 
   const json = (await res.json()) as MetResponse;
   const series = json.properties?.timeseries ?? [];
   if (series.length === 0) {
-    throw new Error('yr.no API returned an empty forecast timeseries.');
+    throw new Error('Weather forecast is temporarily unavailable.');
   }
 
   const tz = prefs.timezone || 'Europe/Helsinki';
@@ -187,6 +187,7 @@ export async function fetchWeatherBriefing(
 
   return {
     locationName: prefs.locationName,
+    locationSource: prefs.locationSource,
     updatedAt,
     updatedLabel: formatLocalTime(updatedAt, tz),
     currentTempC,

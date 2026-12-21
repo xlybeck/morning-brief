@@ -1,5 +1,6 @@
 import 'server-only';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { HELSINKI_TIMEZONE } from '@/lib/config';
 import {
   PREFERENCES_COOKIE_NAME,
   getDefaultPreferences,
@@ -9,10 +10,102 @@ import {
 import { createClient } from '@/lib/supabase/server';
 import type { TickerConfig, UserPreferences } from '@/types/briefing';
 
+function isValidTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function readVercelIpLocation(hdrs: Headers): Partial<UserPreferences> | null {
+  const latRaw = hdrs.get('x-vercel-ip-latitude');
+  const lonRaw = hdrs.get('x-vercel-ip-longitude');
+  if (!latRaw || !lonRaw) return null;
+
+  const lat = Number(latRaw);
+  const lon = Number(lonRaw);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    lat < -90 ||
+    lat > 90 ||
+    lon < -180 ||
+    lon > 180
+  ) {
+    return null;
+  }
+
+  let city = 'Local Area';
+  const cityRaw = hdrs.get('x-vercel-ip-city');
+  if (cityRaw) {
+    try {
+      const decoded = decodeURIComponent(cityRaw).trim();
+      if (decoded) city = decoded;
+    } catch {
+      const trimmed = cityRaw.trim();
+      if (trimmed) city = trimmed;
+    }
+  }
+
+  const tzRaw = hdrs.get('x-vercel-ip-timezone')?.trim();
+  const timezone = tzRaw && isValidTimeZone(tzRaw) ? tzRaw : HELSINKI_TIMEZONE;
+
+  return {
+    locationName: city,
+    latitude: Math.round(lat * 10000) / 10000,
+    longitude: Math.round(lon * 10000) / 10000,
+    timezone,
+    locationSource: 'ip',
+  };
+}
+
+async function resolveLocation(
+  base: UserPreferences,
+  cookieOverride: Partial<UserPreferences> | null
+): Promise<UserPreferences> {
+  if (base.locationMode === 'manual') {
+    return { ...base, locationSource: 'manual' };
+  }
+
+  if (
+    cookieOverride?.locationSource === 'gps' &&
+    typeof cookieOverride.latitude === 'number' &&
+    typeof cookieOverride.longitude === 'number'
+  ) {
+    return {
+      ...base,
+      locationName: cookieOverride.locationName || base.locationName,
+      latitude: cookieOverride.latitude,
+      longitude: cookieOverride.longitude,
+      timezone:
+        cookieOverride.timezone && isValidTimeZone(cookieOverride.timezone)
+          ? cookieOverride.timezone
+          : base.timezone,
+      locationSource: 'gps',
+    };
+  }
+
+  let ipLoc: Partial<UserPreferences> | null = null;
+  try {
+    const hdrs = await headers();
+    ipLoc = readVercelIpLocation(hdrs);
+  } catch {
+    ipLoc = null;
+  }
+
+  if (ipLoc) {
+    return mergePreferences(base, ipLoc);
+  }
+
+  return { ...base, locationSource: 'default' };
+}
+
 export async function getEffectivePreferences(): Promise<UserPreferences> {
   const defaults = getDefaultPreferences();
 
-  // 1. Check cookie override (instant mock-mode & SSR continuity)
+  // 1. Check cookie override (instant continuity + GPS selection)
   const cookieStore = await cookies();
   const cookieOverride = parsePreferencesCookie(
     cookieStore.get(PREFERENCES_COOKIE_NAME)?.value
@@ -21,7 +114,8 @@ export async function getEffectivePreferences(): Promise<UserPreferences> {
   // 2. Check authenticated Supabase user_settings row
   const supabase = await createClient();
   if (!supabase) {
-    return mergePreferences(defaults, cookieOverride);
+    const merged = mergePreferences(defaults, cookieOverride);
+    return resolveLocation(merged, cookieOverride);
   }
 
   const {
@@ -29,7 +123,8 @@ export async function getEffectivePreferences(): Promise<UserPreferences> {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return mergePreferences(defaults, cookieOverride);
+    const merged = mergePreferences(defaults, cookieOverride);
+    return resolveLocation(merged, cookieOverride);
   }
 
   const { data } = await supabase
@@ -39,7 +134,8 @@ export async function getEffectivePreferences(): Promise<UserPreferences> {
     .maybeSingle();
 
   if (!data) {
-    return mergePreferences(defaults, cookieOverride);
+    const merged = mergePreferences(defaults, cookieOverride);
+    return resolveLocation(merged, cookieOverride);
   }
 
   const dbPrefs: Partial<UserPreferences> = {
@@ -47,6 +143,7 @@ export async function getEffectivePreferences(): Promise<UserPreferences> {
     latitude: Number(data.latitude ?? defaults.latitude),
     longitude: Number(data.longitude ?? defaults.longitude),
     timezone: data.timezone ?? defaults.timezone,
+    locationMode: data.location_mode === 'manual' ? 'manual' : 'auto',
     electricityIncludeVat: Boolean(
       data.electricity_include_vat ?? defaults.electricityIncludeVat
     ),
@@ -60,5 +157,6 @@ export async function getEffectivePreferences(): Promise<UserPreferences> {
       : defaults.watchlistTickers,
   };
 
-  return mergePreferences(defaults, dbPrefs);
+  const merged = mergePreferences(defaults, dbPrefs);
+  return resolveLocation(merged, cookieOverride);
 }

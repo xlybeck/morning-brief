@@ -1,10 +1,13 @@
+import type { NewsItem } from '@/types/briefing';
+
 interface MastheadHeroProps {
   editionNumber: number;
   locationName: string;
   sunrise: string;
   sunset: string;
-  headline: string;
-  subhead: string;
+  leadStory: NewsItem | null;
+  leadHighlights: NewsItem[];
+  fallbackGreeting: string;
 }
 
 export function MastheadHero({
@@ -12,8 +15,9 @@ export function MastheadHero({
   locationName,
   sunrise,
   sunset,
-  headline,
-  subhead,
+  leadStory,
+  leadHighlights,
+  fallbackGreeting,
 }: MastheadHeroProps) {
   return (
     <div className="lg:col-span-7 flex flex-col gap-gutter-md">
@@ -26,13 +30,62 @@ export function MastheadHero({
         </span>
       </div>
 
-      <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
-        {headline}
-      </h1>
+      {leadStory ? (
+        <>
+          <div className="flex flex-col gap-gutter-sm">
+            <span className="font-mono text-label-sm uppercase text-tertiary tabular-nums">
+              {leadStory.sourceName.toUpperCase()} · {leadStory.relativeTime.toUpperCase()}
+            </span>
 
-      <p className="font-body text-body-md text-on-surface-variant max-w-prose text-pretty">
-        {subhead}
-      </p>
+            <a
+              href={leadStory.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex flex-col gap-gutter-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary rounded-sm"
+            >
+              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface group-hover:text-primary transition-colors duration-120 ease-out text-balance leading-[1.08]">
+                {leadStory.title}
+              </h1>
+              <p className="font-body text-body-md text-on-surface-variant max-w-prose text-pretty line-clamp-3">
+                {leadStory.summary}
+              </p>
+              <span className="font-mono text-label-sm text-primary group-hover:underline w-fit">
+                Read on {leadStory.shortSource} ↗
+              </span>
+            </a>
+          </div>
+
+          {leadHighlights.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-md mt-gutter-xs border-t border-outline-variant/80">
+              {leadHighlights.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex flex-col gap-1 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary rounded-sm"
+                >
+                  <span className="font-mono text-label-sm uppercase text-outline tabular-nums">
+                    {item.shortSource} · {item.relativeTime}
+                  </span>
+                  <span className="font-headline text-title-md text-on-surface group-hover:text-primary transition-colors duration-120 ease-out line-clamp-2 leading-snug">
+                    {item.title}
+                  </span>
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="flex flex-col gap-gutter-sm">
+          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+            {fallbackGreeting}
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant max-w-prose text-pretty">
+            Your daily front page with local weather, tasks, training, electricity rates, and curated dispatches.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

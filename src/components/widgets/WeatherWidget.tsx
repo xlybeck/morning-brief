@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui/Card';
+import { WeatherLocationButton } from '@/components/widgets/WeatherLocationButton';
 import type { WeatherBriefing, WeatherSymbolKey } from '@/types/briefing';
 
 function WeatherGlyph({ symbol }: { symbol: WeatherSymbolKey }) {
@@ -162,10 +163,11 @@ export function WeatherWidget({ weather }: { weather: WeatherBriefing }) {
     <div className="lg:col-span-5">
       <Card translucent variant="elevated">
         <header className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
-          <span className="font-mono text-label-sm uppercase text-tertiary">
-            {weather.locationName.toUpperCase()} · FORECAST
+          <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm uppercase text-tertiary min-w-0">
+            <span className="truncate">{weather.locationName.toUpperCase()} · FORECAST</span>
+            <WeatherLocationButton />
           </span>
-          <span className="font-mono text-label-sm text-outline tabular-nums">
+          <span className="font-mono text-label-sm text-outline tabular-nums shrink-0">
             H {weather.maxTempC}° / L {weather.minTempC}° · {weather.updatedLabel}
           </span>
         </header>

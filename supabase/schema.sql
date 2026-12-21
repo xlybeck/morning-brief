@@ -63,6 +63,7 @@ create table if not exists morning_brief.user_settings (
   latitude numeric(7, 4) not null default 60.1699,
   longitude numeric(7, 4) not null default 24.9384,
   timezone text not null default 'Europe/Helsinki',
+  location_mode text not null default 'auto' check (location_mode in ('auto', 'manual')),
   electricity_include_vat boolean not null default true,
   electricity_vat_rate numeric(5, 4) not null default 0.2550,
   electricity_unit text not null default 'c/kWh' check (electricity_unit in ('c/kWh', 'EUR/kWh')),

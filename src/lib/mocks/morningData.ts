@@ -414,9 +414,48 @@ export function getMockNews(now: Date = new Date()): NewsBriefing {
     };
   };
 
+  const leadStory = {
+    id: 'lead-mock-1',
+    region: 'world' as const,
+    sourceName: 'MIT Technology Review',
+    shortSource: 'MIT Tech Review',
+    title: 'Next-generation reasoning models shift focus toward low-latency local inference',
+    summary:
+      'Hardware vendors and open-weight labs are pairing quantized models with dedicated memory bandwidth to run responsive AI workflows outside hyperscale clusters.',
+    url: 'https://www.technologyreview.com',
+    ...ago(26),
+  };
+
+  const leadHighlights = [
+    {
+      id: 'lead-mock-2',
+      region: 'world' as const,
+      sourceName: 'Ars Technica',
+      shortSource: 'Ars Technica',
+      title: 'European fabs expand silicon photonics packaging lines for AI interconnects',
+      summary:
+        'New optical chip-to-chip links target major reductions in data center energy consumption.',
+      url: 'https://arstechnica.com',
+      ...ago(54),
+    },
+    {
+      id: 'lead-mock-3',
+      region: 'world' as const,
+      sourceName: 'TechCrunch',
+      shortSource: 'TechCrunch',
+      title: 'Nordic robotics startups raise fresh funding for cold-weather autonomous inspection',
+      summary:
+        'Field systems are being deployed along wind corridors and winter rail switches.',
+      url: 'https://techcrunch.com',
+      ...ago(82),
+    },
+  ];
+
   return {
     fetchedAt: now.toISOString(),
     isMock: true,
+    leadStory,
+    leadHighlights,
     regions: {
       finland: [
         {

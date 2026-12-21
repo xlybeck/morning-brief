@@ -36,23 +36,28 @@ export async function PATCH(request: Request) {
       } = await supabase.auth.getUser();
 
       if (user) {
-        await supabase.from('user_settings').upsert(
-          {
-            user_id: user.id,
-            location_name: updated.locationName,
-            latitude: updated.latitude,
-            longitude: updated.longitude,
-            timezone: updated.timezone,
-            electricity_include_vat: updated.electricityIncludeVat,
-            electricity_vat_rate: updated.electricityVatRate,
-            electricity_unit: updated.electricityUnit,
-            training_dashboard_url: updated.trainingDashboardUrl || null,
-            flap_notes_url: updated.flapNotesUrl || null,
-            show_markets: updated.showMarkets,
-            watchlist_tickers: updated.watchlistTickers,
-          },
-          { onConflict: 'user_id' }
-        );
+        try {
+          await supabase.from('user_settings').upsert(
+            {
+              user_id: user.id,
+              location_name: updated.locationName,
+              latitude: updated.latitude,
+              longitude: updated.longitude,
+              timezone: updated.timezone,
+              location_mode: updated.locationMode,
+              electricity_include_vat: updated.electricityIncludeVat,
+              electricity_vat_rate: updated.electricityVatRate,
+              electricity_unit: updated.electricityUnit,
+              training_dashboard_url: updated.trainingDashboardUrl || null,
+              flap_notes_url: updated.flapNotesUrl || null,
+              show_markets: updated.showMarkets,
+              watchlist_tickers: updated.watchlistTickers,
+            },
+            { onConflict: 'user_id' }
+          );
+        } catch {
+          // Keep cookie persistence intact even if remote schema is temporarily unavailable
+        }
       }
     }
 

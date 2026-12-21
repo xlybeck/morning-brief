@@ -1,3 +1,29 @@
+export function MastheadSkeleton() {
+  return (
+    <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+      <div className="flex items-center gap-gutter-md">
+        <div className="mb-skeleton h-3 w-28 rounded-sm" />
+        <div className="mb-skeleton h-3 w-36 rounded-sm" />
+      </div>
+      <div className="flex flex-col gap-gutter-sm">
+        <div className="mb-skeleton h-3 w-40 rounded-sm" />
+        <div className="mb-skeleton h-10 w-full rounded-sm" />
+        <div className="mb-skeleton h-10 w-4/5 rounded-sm" />
+        <div className="mb-skeleton h-4 w-full rounded-sm mt-1" />
+        <div className="mb-skeleton h-4 w-3/4 rounded-sm" />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-md border-t border-outline-variant/80">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex flex-col gap-1.5">
+            <div className="mb-skeleton h-3 w-24 rounded-sm" />
+            <div className="mb-skeleton h-5 w-full rounded-sm" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function WeatherSkeleton() {
   return (
     <div className="bg-surface-container-low/90 border border-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
