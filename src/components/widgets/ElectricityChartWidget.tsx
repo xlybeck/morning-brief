@@ -97,7 +97,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
                   type="button"
                   aria-pressed={includeVat}
                   onClick={() => setIncludeVat(true)}
-                  className={`px-2.5 py-1 font-mono text-label-sm uppercase cursor-pointer transition-colors duration-120 ${
+                  className={`min-h-[38px] px-3 py-1.5 font-mono text-label-sm uppercase cursor-pointer transition-colors duration-120 ${
                     includeVat
                       ? 'bg-surface-container-high text-primary'
                       : 'bg-surface-container-lowest text-outline hover:text-on-surface'
@@ -109,7 +109,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
                   type="button"
                   aria-pressed={!includeVat}
                   onClick={() => setIncludeVat(false)}
-                  className={`px-2.5 py-1 font-mono text-label-sm uppercase cursor-pointer transition-colors duration-120 border-l border-outline-variant ${
+                  className={`min-h-[38px] px-3 py-1.5 font-mono text-label-sm uppercase cursor-pointer transition-colors duration-120 border-l border-outline-variant ${
                     !includeVat
                       ? 'bg-surface-container-high text-primary'
                       : 'bg-surface-container-lowest text-outline hover:text-on-surface'
@@ -129,7 +129,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
                   type="button"
                   aria-pressed={unit === 'c/kWh'}
                   onClick={() => setUnit('c/kWh')}
-                  className={`px-2.5 py-1 font-mono text-label-sm cursor-pointer transition-colors duration-120 ${
+                  className={`min-h-[38px] px-3 py-1.5 font-mono text-label-sm cursor-pointer transition-colors duration-120 ${
                     unit === 'c/kWh'
                       ? 'bg-surface-container-high text-primary'
                       : 'bg-surface-container-lowest text-outline hover:text-on-surface'
@@ -141,7 +141,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
                   type="button"
                   aria-pressed={unit === 'EUR/kWh'}
                   onClick={() => setUnit('EUR/kWh')}
-                  className={`px-2.5 py-1 font-mono text-label-sm cursor-pointer transition-colors duration-120 border-l border-outline-variant ${
+                  className={`min-h-[38px] px-3 py-1.5 font-mono text-label-sm cursor-pointer transition-colors duration-120 border-l border-outline-variant ${
                     unit === 'EUR/kWh'
                       ? 'bg-surface-container-high text-primary'
                       : 'bg-surface-container-lowest text-outline hover:text-on-surface'
@@ -197,7 +197,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
               <span className="font-mono text-mono-md text-tertiary tabular-nums">
                 {activeSlot
                   ? `${activeSlot.timeLabel}-${activeSlot.endTimeLabel} · ${formatValue(pickCents(activeSlot))}`
-                  : 'Hover or focus bar'}
+                  : 'Tap or hover bar'}
               </span>
             </div>
           </div>
@@ -277,6 +277,7 @@ export function ElectricityChartWidget({ data }: { data: ElectricityBriefing }) 
                           onMouseLeave={() => setHoveredIdx(null)}
                           onFocus={() => setHoveredIdx(idx)}
                           onBlur={() => setHoveredIdx(null)}
+                          onClick={() => setHoveredIdx((curr) => (curr === idx ? null : idx))}
                           className="cursor-pointer outline-none"
                         />
 

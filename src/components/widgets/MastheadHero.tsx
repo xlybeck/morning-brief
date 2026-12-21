@@ -43,7 +43,7 @@ export function MastheadHero({
               rel="noopener noreferrer"
               className="group flex flex-col gap-gutter-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary rounded-sm"
             >
-              <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface group-hover:text-primary transition-colors duration-120 ease-out text-balance leading-[1.08]">
+              <h1 className="font-display text-display-lg-mobile md:text-[2.25rem] md:leading-[1.1] lg:text-display-lg text-on-surface group-hover:text-primary transition-colors duration-120 ease-out text-balance leading-[1.08]">
                 {leadStory.title}
               </h1>
               <p className="font-body text-body-md text-on-surface-variant max-w-prose text-pretty line-clamp-3">
@@ -78,7 +78,7 @@ export function MastheadHero({
         </>
       ) : (
         <div className="flex flex-col gap-gutter-sm">
-          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+          <h1 className="font-display text-display-lg-mobile md:text-[2.25rem] md:leading-[1.1] lg:text-display-lg text-on-surface text-balance">
             {fallbackGreeting}
           </h1>
           <p className="font-body text-body-md text-on-surface-variant max-w-prose text-pretty">

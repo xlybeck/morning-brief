@@ -141,7 +141,7 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
                     onClick={() => handleDelete(item.id)}
                     aria-label={`Archive ${item.title}`}
                     title="Archive task"
-                    className="mt-2 p-1 text-outline opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-120 cursor-pointer"
+                    className="mt-1 p-1.5 inline-flex items-center justify-center min-w-[36px] min-h-[36px] text-outline opacity-65 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-120 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -159,7 +159,7 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Add today's item..."
               autoFocus
-              className="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-sm px-2.5 py-1.5 font-body text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+              className="flex-1 min-w-0 min-h-[40px] bg-surface-container-lowest border border-outline-variant rounded-sm px-2.5 py-1.5 font-body text-base md:text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
             />
             <button
               type="submit"

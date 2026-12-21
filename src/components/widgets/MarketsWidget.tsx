@@ -92,7 +92,7 @@ export function MarketsWidget({ initial }: { initial: MarketsBriefing }) {
               disabled={isSaving}
               aria-pressed={ticker.enabled}
               onClick={() => toggleTicker(ticker.symbol)}
-              className={`px-gutter-sm py-gutter-xs rounded-sm border font-mono text-label-sm uppercase transition-colors duration-120 ease-out cursor-pointer disabled:opacity-60 ${
+              className={`inline-flex items-center min-h-[38px] px-3 py-1.5 rounded-sm border font-mono text-label-sm uppercase transition-colors duration-120 ease-out cursor-pointer disabled:opacity-60 ${
                 ticker.enabled
                   ? 'border-primary bg-surface-container-high text-primary'
                   : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-primary'
@@ -103,7 +103,7 @@ export function MarketsWidget({ initial }: { initial: MarketsBriefing }) {
           ))}
           <Link
             href="/settings#tickers"
-            className="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-sm border border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 ease-out"
+            className="inline-flex items-center gap-1 min-h-[38px] px-3 py-1.5 rounded-sm border border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 ease-out"
           >
             <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
             <span>Customize</span>

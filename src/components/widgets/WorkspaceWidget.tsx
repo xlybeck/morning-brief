@@ -46,6 +46,7 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
 
   return (
     <Card variant="elevated" className="h-full gap-gutter-lg">
+      <div className="flex flex-col gap-gutter-lg md:grid md:grid-cols-2 md:gap-gutter-xl lg:flex lg:flex-col lg:gap-gutter-lg">
       {/* Today's Scheduled Meetings */}
       <div className="flex flex-col gap-gutter-sm">
         <header className="flex items-baseline justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
@@ -70,7 +71,7 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
             {calendar.meetings.map((meeting, idx) => (
               <li
                 key={meeting.id}
-                className="py-gutter-sm flex items-baseline justify-between gap-gutter-sm"
+                className="py-2.5 flex items-baseline justify-between gap-gutter-sm"
               >
                 <div className="flex items-baseline gap-gutter-sm min-w-0">
                   <span
@@ -125,7 +126,7 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
         ) : (
           <ul className="flex flex-col divide-y divide-outline-variant">
             {gmail.threads.map((thread) => (
-              <li key={thread.id} className="py-gutter-sm">
+              <li key={thread.id} className="py-2.5">
                 <a
                   href={thread.threadUrl}
                   target="_blank"
@@ -148,6 +149,7 @@ export function WorkspaceWidget({ calendar, gmail }: WorkspaceWidgetProps) {
             ))}
           </ul>
         )}
+      </div>
       </div>
     </Card>
   );

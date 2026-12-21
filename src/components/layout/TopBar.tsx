@@ -5,20 +5,19 @@ import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
 import { signOut } from '@/app/auth/actions';
-import { Badge } from '@/components/ui/Badge';
+import { BrandMark } from '@/components/ui/BrandMark';
 import { formatMastheadDate } from '@/lib/time';
 
 interface TopBarProps {
   initialTimestamp: string;
   showMarkets: boolean;
-  isMock: boolean;
+  isMock?: boolean;
   timezone?: string;
 }
 
 export function TopBar({
   initialTimestamp,
   showMarkets,
-  isMock,
   timezone = 'Europe/Helsinki',
 }: TopBarProps) {
   const router = useRouter();
@@ -43,10 +42,16 @@ export function TopBar({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-surface/92 backdrop-blur-md border-b border-outline-variant">
-      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+    <header className="sticky top-0 z-40 bg-surface/92 backdrop-blur-md border-b border-outline-variant pt-[env(safe-area-inset-top)]">
+      <div className="max-w-7xl mx-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-page-margin h-14 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-sm min-w-0">
-          <Badge variant="dot" ariaLabel="Active edition" />
+          <Link
+            href="/"
+            aria-label="The Morning Edition home"
+            className="inline-flex items-center shrink-0 rounded-sm focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary"
+          >
+            <BrandMark className="w-5 h-5 shrink-0" />
+          </Link>
           <span
             suppressHydrationWarning
             className="font-mono text-label-sm uppercase text-on-surface-variant tabular-nums truncate"
@@ -117,7 +122,7 @@ export function TopBar({
             onClick={handleRefresh}
             disabled={isPending}
             aria-label="Refresh morning briefing"
-            className="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant transition-colors duration-120 ease-out hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant transition-colors duration-120 ease-out hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-60"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${isPending ? 'animate-spin text-primary' : ''}`}
@@ -130,7 +135,7 @@ export function TopBar({
               type="submit"
               aria-label="Sign out"
               title="Sign out"
-              className="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-low border border-outline-variant text-on-surface-variant transition-colors duration-120 ease-out hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer"
+              className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] rounded bg-surface-container-low border border-outline-variant text-on-surface-variant transition-colors duration-120 ease-out hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

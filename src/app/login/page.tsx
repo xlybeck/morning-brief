@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { signInWithGoogle } from '@/app/auth/actions';
 import { ParallaxBand } from '@/components/layout/ParallaxBand';
+import { BrandMark } from '@/components/ui/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { isAllowedIdentity } from '@/lib/auth';
@@ -48,6 +49,7 @@ export default async function LoginPage({
       <div className="w-full max-w-md py-gutter-xl">
         <Card translucent variant="elevated" className="gap-gutter-lg p-gutter-xl">
           <div className="flex flex-col gap-gutter-sm">
+            <BrandMark className="w-11 h-11 mb-1" />
             <h1 className="font-display text-display-lg-mobile md:text-headline-lg text-on-surface tracking-tight">
               The Morning Edition
             </h1>

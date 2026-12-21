@@ -144,9 +144,9 @@ export default async function HomePage() {
           veilVariant="masthead"
           className="border-b border-outline-variant"
         >
-          <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-end">
-              <div className="lg:col-span-7">
+          <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-lg md:py-gutter-xl lg:py-section">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl items-end">
+              <div className="md:col-span-7">
                 <WidgetErrorBoundary title="Lead Story">
                   <Suspense fallback={<MastheadSkeleton />}>
                     <LeadStorySlot
@@ -159,7 +159,7 @@ export default async function HomePage() {
                   </Suspense>
                 </WidgetErrorBoundary>
               </div>
-              <div className="lg:col-span-5">
+              <div className="md:col-span-5">
                 <WidgetErrorBoundary title="Weather">
                   <Suspense fallback={<WeatherSkeleton />}>
                     <WeatherSlot prefs={prefs} />
@@ -173,22 +173,22 @@ export default async function HomePage() {
         {/* Band 2: Personal Telemetry Ledger (Tasks, Training, Schedule & Mail) */}
         <section id="telemetry" className="border-b border-outline-variant">
           <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
-              <div className="lg:col-span-4 flex flex-col">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-xl items-stretch">
+              <div className="md:col-span-1 lg:col-span-4 flex flex-col">
                 <WidgetErrorBoundary title="Today's Tasks">
                   <Suspense fallback={<CardModuleSkeleton rows={5} />}>
                     <FlapNotesSlot prefs={prefs} />
                   </Suspense>
                 </WidgetErrorBoundary>
               </div>
-              <div className="lg:col-span-4 flex flex-col">
+              <div className="md:col-span-1 lg:col-span-4 flex flex-col">
                 <WidgetErrorBoundary title="Today's Training">
                   <Suspense fallback={<CardModuleSkeleton rows={4} />}>
                     <TrainingSlot prefs={prefs} />
                   </Suspense>
                 </WidgetErrorBoundary>
               </div>
-              <div className="lg:col-span-4 flex flex-col">
+              <div className="md:col-span-2 lg:col-span-4 flex flex-col">
                 <WidgetErrorBoundary title="Schedule & Mail">
                   <Suspense fallback={<CardModuleSkeleton rows={5} />}>
                     <WorkspaceSlot />

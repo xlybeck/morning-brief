@@ -28,11 +28,17 @@ export const metadata: Metadata = {
   title: 'The Morning Edition',
   description:
     'A calm personal morning front page combining local weather, daily tasks, schedule, electricity prices, markets, and curated dispatches.',
+  appleWebApp: {
+    capable: true,
+    title: 'Morning Edition',
+    statusBarStyle: 'black-translucent',
+  },
 };
 
 export const viewport: Viewport = {
   colorScheme: 'dark',
   themeColor: '#121315',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({

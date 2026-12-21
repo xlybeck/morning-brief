@@ -133,6 +133,22 @@ html {
   background-color: #121315;
 }
 
+#telemetry,
+#markets,
+#dispatches,
+#electricity {
+  scroll-margin-top: 4.5rem;
+}
+
+a,
+button,
+input,
+select,
+label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(242, 190, 113, 0.14);
+}
+
 /* Accessible Custom Checkbox (Modern Web Guidance) */
 .mb-checkbox {
   --checkbox-size: 1rem;
@@ -150,6 +166,13 @@ html {
   background-color: #0d0e10;
   cursor: pointer;
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+@media (pointer: coarse) {
+  .mb-checkbox {
+    --checkbox-size: 1.25rem;
+    --checkbox-icon-size: 0.82rem;
+  }
 }
 
 .mb-checkbox::before {

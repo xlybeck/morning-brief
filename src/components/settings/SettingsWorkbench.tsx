@@ -681,7 +681,7 @@ export function SettingsWorkbench({
                   placeholder="Search European ETFs or stocks (e.g. STOXX, MSCI World, VWCE, Nordic)"
                   value={tickerQuery}
                   onChange={(e) => setTickerQuery(e.target.value)}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -809,7 +809,7 @@ export function SettingsWorkbench({
                 placeholder="FORTUM.HE"
                 value={customSymbol}
                 onChange={(e) => setCustomSymbol(e.target.value)}
-                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
               />
             </div>
             <div className="sm:col-span-3 flex flex-col gap-1">
@@ -822,7 +822,7 @@ export function SettingsWorkbench({
                 placeholder="Fortum Oyj"
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
-                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
               />
             </div>
             <div className="sm:col-span-2 flex flex-col gap-1">
@@ -835,7 +835,7 @@ export function SettingsWorkbench({
                 placeholder="HEL"
                 value={customExchange}
                 onChange={(e) => setCustomExchange(e.target.value)}
-                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
               />
             </div>
             <div className="sm:col-span-3 flex flex-col gap-1">
@@ -848,7 +848,7 @@ export function SettingsWorkbench({
                 placeholder="Auto (or ^OMXH25)"
                 value={customYahoo}
                 onChange={(e) => setCustomYahoo(e.target.value)}
-                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
               />
             </div>
             <div className="sm:col-span-2 flex items-center gap-gutter-sm">
@@ -896,7 +896,7 @@ export function SettingsWorkbench({
                     onClick={() => moveTicker(idx, -1)}
                     disabled={idx === 0}
                     aria-label={`Move ${ticker.symbol} up`}
-                    className="p-1.5 rounded-sm border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-30 cursor-pointer"
+                    className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-30 cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -905,7 +905,7 @@ export function SettingsWorkbench({
                     onClick={() => moveTicker(idx, 1)}
                     disabled={idx === prefs.watchlistTickers.length - 1}
                     aria-label={`Move ${ticker.symbol} down`}
-                    className="p-1.5 rounded-sm border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-30 cursor-pointer"
+                    className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-30 cursor-pointer"
                   >
                     <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -913,7 +913,7 @@ export function SettingsWorkbench({
                     type="button"
                     onClick={() => removeTicker(ticker.symbol)}
                     aria-label={`Remove ${ticker.symbol}`}
-                    className="p-1.5 rounded-sm border border-outline-variant text-outline hover:border-error hover:text-error cursor-pointer ml-1"
+                    className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-outline hover:border-error hover:text-error cursor-pointer ml-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -1008,7 +1008,7 @@ export function SettingsWorkbench({
                 placeholder="Add topic (e.g. Nordic Energy, Cycling, AI)"
                 value={newTopic}
                 onChange={(e) => setNewTopic(e.target.value)}
-                className="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                className="flex-1 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
               />
               <Button type="submit" variant="secondary" className="whitespace-nowrap shrink-0">
                 <Plus className="w-4 h-4" aria-hidden="true" />
@@ -1062,7 +1062,7 @@ export function SettingsWorkbench({
                   placeholder="Search any topic (e.g. WoW, Formula 1, Nordic startups)"
                   value={discoverQuery}
                   onChange={(e) => setDiscoverQuery(e.target.value)}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-3 flex flex-col gap-1">
@@ -1078,7 +1078,7 @@ export function SettingsWorkbench({
                   onChange={(e) =>
                     setDiscoverPlacement(e.target.value as NewsSourcePlacement)
                   }
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none"
                 >
                   <option value="lead">Lead Story</option>
                   <option value="finland">Finland</option>
@@ -1220,7 +1220,7 @@ export function SettingsWorkbench({
                   placeholder="Kauppalehti"
                   value={newSourceName}
                   onChange={(e) => setNewSourceName(e.target.value)}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-4 flex flex-col gap-1">
@@ -1233,7 +1233,7 @@ export function SettingsWorkbench({
                   placeholder="kauppalehti.fi or https://.../rss"
                   value={newSourceUrl}
                   onChange={(e) => setNewSourceUrl(e.target.value)}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-3 flex flex-col gap-1">
@@ -1244,7 +1244,7 @@ export function SettingsWorkbench({
                   id="source-placement"
                   value={newSourcePlacement}
                   onChange={(e) => setNewSourcePlacement(e.target.value as NewsSourcePlacement)}
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none"
                 >
                   <option value="lead">Lead Story</option>
                   <option value="finland">Finland</option>
@@ -1295,7 +1295,7 @@ export function SettingsWorkbench({
                     type="button"
                     onClick={() => removeNewsSource(source.id)}
                     aria-label={`Remove ${source.name}`}
-                    className="p-1.5 rounded-sm border border-outline-variant text-outline hover:border-error hover:text-error cursor-pointer"
+                    className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-outline hover:border-error hover:text-error cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -1439,7 +1439,7 @@ export function SettingsWorkbench({
                     locationName: e.target.value,
                   }))
                 }
-                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+                className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none"
               />
             </label>
             <div className="grid grid-cols-2 gap-gutter-sm">
@@ -1457,7 +1457,7 @@ export function SettingsWorkbench({
                       latitude: Number(e.target.value),
                     }))
                   }
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -1474,7 +1474,7 @@ export function SettingsWorkbench({
                       longitude: Number(e.target.value),
                     }))
                   }
-                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                  className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none"
                 />
               </label>
             </div>
@@ -1541,7 +1541,7 @@ export function SettingsWorkbench({
               onChange={(e) =>
                 setPrefs((p) => ({ ...p, trainingDashboardUrl: e.target.value }))
               }
-              className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+              className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
             />
           </label>
 
@@ -1554,7 +1554,7 @@ export function SettingsWorkbench({
               placeholder="https://tasks.example.com"
               value={prefs.flapNotesUrl}
               onChange={(e) => setPrefs((p) => ({ ...p, flapNotesUrl: e.target.value }))}
-              className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-mono text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
+              className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-mono text-base md:text-mono-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
             />
           </label>
 
@@ -1565,7 +1565,7 @@ export function SettingsWorkbench({
             <select
               value={prefs.tasksBoardId}
               onChange={(e) => setPrefs((p) => ({ ...p, tasksBoardId: e.target.value }))}
-              className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:outline-none"
+              className="bg-surface-container-lowest border border-outline-variant rounded-sm px-3 py-2 min-h-[42px] font-body text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none"
             >
               <option value="">Automatic (board tagged &quot;morning&quot;)</option>
               {availableBoards.map((board) => (
