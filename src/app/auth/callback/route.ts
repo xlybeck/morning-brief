@@ -42,8 +42,18 @@ export async function GET(request: Request) {
   const providerToken = data.session.provider_token;
   const providerRefreshToken = data.session.provider_refresh_token;
 
-  // Store Google OAuth tokens encrypted in the non-exposed internal schema when available
+  const response = NextResponse.redirect(`${baseOrigin}${safeNext}`);
+
+  // Store short-lived provider access token in an HttpOnly cookie for Calendar & Mail
   if (providerToken) {
+    response.cookies.set('mb_google_access', providerToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 55 * 60,
+    });
+
     const admin = createAdminClient();
     if (admin && process.env.TOKEN_ENCRYPTION_KEY) {
       const payload: Record<string, unknown> = {
@@ -65,5 +75,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${baseOrigin}${safeNext}`);
+  return response;
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { HELSINKI_TIMEZONE, isMockMode } from '@/lib/config';
+import { HELSINKI_TIMEZONE, isModuleMock } from '@/lib/config';
 import { fetchTodosBriefing, getTodoProvider } from '@/lib/integrations/flapNotes';
 import { getEffectivePreferences } from '@/lib/preferences-server';
 import { createClient } from '@/lib/supabase/server';
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid todo' }, { status: 400 });
     }
 
-    if (isMockMode()) {
+    if (isModuleMock('todos')) {
       return NextResponse.json(
         {
           id: `mock-${Date.now()}`,
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
     const supabase = await createClient();
     if (!supabase) {
-      return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+      return NextResponse.json({ error: 'Unable to save task right now.' }, { status: 503 });
     }
     const {
       data: { user },

@@ -1,6 +1,6 @@
 'use server';
 
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ALLOWED_USER_EMAIL } from '@/lib/auth';
 import { getPublicSiteUrl } from '@/lib/config';
@@ -71,6 +71,8 @@ export async function connectGoogleWorkspace() {
 }
 
 export async function signOut() {
+  const cookieStore = await cookies();
+  cookieStore.delete('mb_google_access');
   const supabase = await createClient();
   if (supabase) {
     await supabase.auth.signOut();

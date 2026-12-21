@@ -1,5 +1,6 @@
 import 'server-only';
-import { HELSINKI_TIMEZONE, isMockMode } from '@/lib/config';
+import { cookies } from 'next/headers';
+import { HELSINKI_TIMEZONE, isModuleMock } from '@/lib/config';
 import { decryptToken, encryptToken } from '@/lib/crypto';
 import { getMockCalendarMeetings, getMockGmailThreads } from '@/lib/mocks/morningData';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -11,6 +12,8 @@ import type {
   WorkspaceCalendarBriefing,
   WorkspaceGmailBriefing,
 } from '@/types/briefing';
+
+export const GOOGLE_ACCESS_COOKIE = 'mb_google_access';
 
 interface StoredOAuthRow {
   user_id: string;
@@ -32,78 +35,79 @@ async function getValidGoogleAccessToken(): Promise<
   if (!user) return { status: 'disconnected' };
 
   const admin = createAdminClient();
-  if (!admin) {
-    return {
-      status: 'error',
-      message: 'Calendar and mail sync is not available right now.',
-    };
+  if (admin && process.env.TOKEN_ENCRYPTION_KEY) {
+    const { data: tokenRow, error } = await admin
+      .schema('morning_brief_internal')
+      .from('user_oauth_tokens')
+      .select('user_id, encrypted_access_token, encrypted_refresh_token, expires_at')
+      .eq('user_id', user.id)
+      .maybeSingle<StoredOAuthRow>();
+
+    if (!error && tokenRow) {
+      const expiresAtMs = tokenRow.expires_at
+        ? new Date(tokenRow.expires_at).getTime()
+        : 0;
+      const isFresh = expiresAtMs > Date.now() + 5 * 60_000;
+
+      if (isFresh) {
+        return { status: 'ok', token: decryptToken(tokenRow.encrypted_access_token) };
+      }
+
+      if (tokenRow.encrypted_refresh_token) {
+        const refreshToken = decryptToken(tokenRow.encrypted_refresh_token);
+        const clientId = process.env.GOOGLE_CLIENT_ID;
+        const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+        if (clientId && clientSecret) {
+          const refreshRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              client_id: clientId,
+              client_secret: clientSecret,
+              refresh_token: refreshToken,
+              grant_type: 'refresh_token',
+            }),
+            signal: AbortSignal.timeout(7000),
+          });
+
+          if (refreshRes.ok) {
+            const refreshed = (await refreshRes.json()) as {
+              access_token: string;
+              expires_in?: number;
+            };
+            const newExpiresAt = new Date(
+              Date.now() + (refreshed.expires_in ?? 3600) * 1000
+            ).toISOString();
+
+            await admin
+              .schema('morning_brief_internal')
+              .from('user_oauth_tokens')
+              .update({
+                encrypted_access_token: encryptToken(refreshed.access_token),
+                expires_at: newExpiresAt,
+              })
+              .eq('user_id', user.id);
+
+            return { status: 'ok', token: refreshed.access_token };
+          }
+        }
+      }
+    }
   }
 
-  const { data: tokenRow, error } = await admin
-    .schema('morning_brief_internal')
-    .from('user_oauth_tokens')
-    .select('user_id, encrypted_access_token, encrypted_refresh_token, expires_at')
-    .eq('user_id', user.id)
-    .maybeSingle<StoredOAuthRow>();
-
-  if (error || !tokenRow) {
-    return { status: 'disconnected' };
+  // Fallback to short-lived HttpOnly provider token cookie set on auth callback
+  try {
+    const cookieStore = await cookies();
+    const cookieToken = cookieStore.get(GOOGLE_ACCESS_COOKIE)?.value;
+    if (cookieToken) {
+      return { status: 'ok', token: cookieToken };
+    }
+  } catch {
+    // Ignore outside request context
   }
 
-  const expiresAtMs = tokenRow.expires_at ? new Date(tokenRow.expires_at).getTime() : 0;
-  const isFresh = expiresAtMs > Date.now() + 5 * 60_000;
-
-  if (isFresh) {
-    return { status: 'ok', token: decryptToken(tokenRow.encrypted_access_token) };
-  }
-
-  if (!tokenRow.encrypted_refresh_token) {
-    return { status: 'disconnected' };
-  }
-
-  const refreshToken = decryptToken(tokenRow.encrypted_refresh_token);
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-
-  if (!clientId || !clientSecret) {
-    return {
-      status: 'error',
-      message: 'Calendar and mail access needs to be reconnected.',
-    };
-  }
-
-  const refreshRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: 'refresh_token',
-    }),
-    signal: AbortSignal.timeout(7000),
-  });
-
-  if (!refreshRes.ok) {
-    return {
-      status: 'error',
-      message: 'Session expired. Please reconnect your calendar and mail.',
-    };
-  }
-
-  const refreshed = (await refreshRes.json()) as { access_token: string; expires_in?: number };
-  const newExpiresAt = new Date(Date.now() + (refreshed.expires_in ?? 3600) * 1000).toISOString();
-
-  await admin
-    .schema('morning_brief_internal')
-    .from('user_oauth_tokens')
-    .update({
-      encrypted_access_token: encryptToken(refreshed.access_token),
-      expires_at: newExpiresAt,
-    })
-    .eq('user_id', user.id);
-
-  return { status: 'ok', token: refreshed.access_token };
+  return { status: 'disconnected' };
 }
 
 function detectVideoJoin(event: {
@@ -141,7 +145,7 @@ function detectVideoJoin(event: {
 export async function fetchTodayCalendar(
   now: Date = new Date()
 ): Promise<WorkspaceCalendarBriefing> {
-  if (isMockMode()) {
+  if (isModuleMock('workspace')) {
     return { status: 'mock', meetings: getMockCalendarMeetings(now) };
   }
 
@@ -167,6 +171,10 @@ export async function fetchTodayCalendar(
     cache: 'no-store',
     signal: AbortSignal.timeout(7000),
   });
+
+  if (res.status === 401 || res.status === 403) {
+    return { status: 'disconnected', meetings: [] };
+  }
 
   if (!res.ok) {
     return {
@@ -232,7 +240,7 @@ function parseFromHeader(raw?: string): { name: string; email: string } {
 }
 
 export async function fetchPriorityGmail(): Promise<WorkspaceGmailBriefing> {
-  if (isMockMode()) {
+  if (isModuleMock('workspace')) {
     return { status: 'mock', threads: getMockGmailThreads() };
   }
 
@@ -254,6 +262,10 @@ export async function fetchPriorityGmail(): Promise<WorkspaceGmailBriefing> {
     cache: 'no-store',
     signal: AbortSignal.timeout(7000),
   });
+
+  if (listRes.status === 401 || listRes.status === 403) {
+    return { status: 'disconnected', threads: [] };
+  }
 
   if (!listRes.ok) {
     return {

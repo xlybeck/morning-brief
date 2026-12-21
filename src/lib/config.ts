@@ -20,6 +20,11 @@ export type LiveModuleKey =
 const DEFAULT_LIVE_MODULES: ReadonlySet<LiveModuleKey> = new Set([
   'news',
   'weather',
+  'todos',
+  'training',
+  'workspace',
+  'markets',
+  'electricity',
 ]);
 
 export function isModuleMock(module: LiveModuleKey): boolean {

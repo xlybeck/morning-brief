@@ -1,7 +1,182 @@
 import 'server-only';
-import { isMockMode } from '@/lib/config';
+import { isModuleMock } from '@/lib/config';
 import { formatMarketPrice, getMockMarketQuote } from '@/lib/mocks/morningData';
 import type { MarketQuote, MarketsBriefing, TickerConfig, UserPreferences } from '@/types/briefing';
+
+const CNBC_EXPLICIT_MAP: Record<string, string> = {
+  '^OMXH25': '.OMXH25',
+  OMXH25: '.OMXH25',
+  '^STOXX': '.STOXX',
+  STOXX600: '.STOXX',
+  '^N225': '.N225',
+  N225: '.N225',
+  '^GSPC': '.SPX',
+  SPX: '.SPX',
+  'NDA-FI.HE': 'NDAFI-FI',
+  'EURUSD=X': 'EUR=',
+  'EUR/USD': 'EUR=',
+  'BTC-USD': 'BTC.CM=',
+};
+
+/**
+ * Pure helper (exported for unit tests): maps a TickerConfig to a CNBC quote symbol.
+ */
+export function toCnbcSymbol(ticker: TickerConfig): string {
+  const yahoo = ticker.yahooSymbol.trim().toUpperCase();
+  const sym = ticker.symbol.trim().toUpperCase();
+
+  if (CNBC_EXPLICIT_MAP[yahoo]) return CNBC_EXPLICIT_MAP[yahoo];
+  if (CNBC_EXPLICIT_MAP[sym]) return CNBC_EXPLICIT_MAP[sym];
+
+  if (yahoo.startsWith('^')) {
+    return `.${yahoo.slice(1)}`;
+  }
+  if (yahoo.endsWith('.HE')) {
+    return `${yahoo.slice(0, -3).replace(/-/g, '')}-FI`;
+  }
+  if (yahoo.endsWith('.T')) {
+    return `${yahoo}-JP`;
+  }
+  if (yahoo.endsWith('.ST')) {
+    return `${yahoo.slice(0, -3)}-SE`;
+  }
+  if (yahoo.endsWith('.L')) {
+    return `${yahoo.slice(0, -2)}-GB`;
+  }
+  if (yahoo.endsWith('.DE')) {
+    return `${yahoo.slice(0, -3)}-DE`;
+  }
+  return yahoo;
+}
+
+function parseCnbcNumber(val?: string | number | null): number | null {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+  if (typeof val !== 'string') return null;
+  const cleaned = val.replace(/[,+%$\s€¥]/g, '');
+  if (!cleaned) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
+interface CnbcFormattedQuote {
+  symbol?: string;
+  code?: string | number;
+  last?: string;
+  change_pct?: string;
+  open?: string;
+  high?: string;
+  low?: string;
+  previous_day_closing?: string;
+  currencyCode?: string;
+}
+
+interface CnbcParsedQuote {
+  cnbcSymbol: string;
+  price: number;
+  changePercent: number;
+  currencyCode: string;
+  fallbackSeries: number[];
+}
+
+async function fetchCnbcBatchQuotes(
+  tickers: TickerConfig[]
+): Promise<Map<string, CnbcParsedQuote>> {
+  const out = new Map<string, CnbcParsedQuote>();
+  const cnbcSymbols = Array.from(new Set(tickers.map(toCnbcSymbol)));
+  if (cnbcSymbols.length === 0) return out;
+
+  const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(
+    cnbcSymbols.join('|')
+  )}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
+
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; MorningEdition/1.0)',
+      Accept: 'application/json',
+    },
+    next: { revalidate: 300 },
+    signal: AbortSignal.timeout(6000),
+  });
+
+  if (!res.ok) {
+    throw new Error('Market quotes are temporarily unavailable.');
+  }
+
+  const json = (await res.json()) as {
+    FormattedQuoteResult?: {
+      FormattedQuote?: CnbcFormattedQuote | CnbcFormattedQuote[];
+    };
+  };
+
+  const rawList = json.FormattedQuoteResult?.FormattedQuote;
+  const list = Array.isArray(rawList) ? rawList : rawList ? [rawList] : [];
+
+  for (const row of list) {
+    const ok = row.code === 0 || row.code === '0';
+    const price = parseCnbcNumber(row.last);
+    if (!ok || !row.symbol || price === null) continue;
+
+    const changePercent =
+      Math.round((parseCnbcNumber(row.change_pct) ?? 0) * 100) / 100;
+    const prev = parseCnbcNumber(row.previous_day_closing);
+    const open = parseCnbcNumber(row.open);
+    const low = parseCnbcNumber(row.low);
+    const high = parseCnbcNumber(row.high);
+    const fallbackSeries = [prev, open, low, high, price].filter(
+      (n): n is number => typeof n === 'number' && Number.isFinite(n)
+    );
+
+    out.set(row.symbol.toUpperCase(), {
+      cnbcSymbol: row.symbol.toUpperCase(),
+      price,
+      changePercent,
+      currencyCode: row.currencyCode || '',
+      fallbackSeries:
+        fallbackSeries.length >= 2 ? fallbackSeries : [price, price],
+    });
+  }
+
+  return out;
+}
+
+function downsample(values: number[], target: number = 16): number[] {
+  if (values.length <= target) return values;
+  const result: number[] = [];
+  for (let i = 0; i < target; i++) {
+    const idx = Math.round((i / (target - 1)) * (values.length - 1));
+    result.push(values[idx]);
+  }
+  return result;
+}
+
+async function fetchCnbcSparkline(cnbcSymbol: string): Promise<number[] | null> {
+  try {
+    const url = `https://ts-api.cnbc.com/harmony/app/charts/1D.json?symbol=${encodeURIComponent(
+      cnbcSymbol
+    )}`;
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; MorningEdition/1.0)',
+        Accept: 'application/json',
+      },
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as {
+      barData?: { priceBars?: Array<{ close?: string }> };
+    };
+    const closes = (json.barData?.priceBars ?? [])
+      .map((bar) => parseCnbcNumber(bar.close))
+      .filter((n): n is number => typeof n === 'number' && Number.isFinite(n));
+
+    if (closes.length < 2) return null;
+    return downsample(closes, 16);
+  } catch {
+    return null;
+  }
+}
 
 async function fetchYahooQuote(ticker: TickerConfig): Promise<MarketQuote> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
@@ -18,7 +193,7 @@ async function fetchYahooQuote(ticker: TickerConfig): Promise<MarketQuote> {
   });
 
   if (!res.ok) {
-    throw new Error(`Yahoo Finance HTTP ${res.status} for ${ticker.symbol}`);
+    throw new Error('Market quote unavailable.');
   }
 
   const json = (await res.json()) as {
@@ -40,7 +215,7 @@ async function fetchYahooQuote(ticker: TickerConfig): Promise<MarketQuote> {
   const price = result?.meta?.regularMarketPrice;
   const prevClose = result?.meta?.chartPreviousClose ?? price;
   if (typeof price !== 'number' || !Number.isFinite(price)) {
-    throw new Error(`Missing price for ${ticker.symbol}`);
+    throw new Error('Missing market price.');
   }
 
   const rawCurrency = result?.meta?.currency || '';
@@ -84,11 +259,11 @@ export async function fetchMarketsBriefing(
       allTickers: prefs.watchlistTickers,
       showMarkets: prefs.showMarkets,
       fetchedAt: now.toISOString(),
-      isMock: isMockMode(),
+      isMock: isModuleMock('markets'),
     };
   }
 
-  if (isMockMode()) {
+  if (isModuleMock('markets')) {
     return {
       quotes: activeTickers.map((t) => getMockMarketQuote(t)),
       allTickers: prefs.watchlistTickers,
@@ -98,13 +273,43 @@ export async function fetchMarketsBriefing(
     };
   }
 
+  let cnbcQuotes = new Map<string, CnbcParsedQuote>();
+  try {
+    cnbcQuotes = await fetchCnbcBatchQuotes(activeTickers);
+  } catch {
+    cnbcQuotes = new Map();
+  }
+
   const results = await Promise.allSettled(
-    activeTickers.map((ticker) => fetchYahooQuote(ticker))
+    activeTickers.map(async (ticker): Promise<MarketQuote> => {
+      const cnbcSym = toCnbcSymbol(ticker).toUpperCase();
+      const hit = cnbcQuotes.get(cnbcSym);
+      if (hit) {
+        const spark = await fetchCnbcSparkline(cnbcSym);
+        const isIndex = ticker.yahooSymbol.startsWith('^') || ticker.exchange === 'FX';
+        const currency = isIndex ? '' : hit.currencyCode;
+        return {
+          symbol: ticker.symbol,
+          yahooSymbol: ticker.yahooSymbol,
+          name: ticker.name,
+          exchange: ticker.exchange,
+          price: hit.price,
+          currency,
+          formattedPrice: formatMarketPrice(hit.price, currency),
+          changePercent: hit.changePercent,
+          sparkline: spark ?? hit.fallbackSeries,
+          isPositive: hit.changePercent >= 0,
+          isMock: false,
+        };
+      }
+
+      return fetchYahooQuote(ticker);
+    })
   );
 
-  const quotes = results.map((res, idx) =>
-    res.status === 'fulfilled' ? res.value : getMockMarketQuote(activeTickers[idx])
-  );
+  const quotes = results
+    .filter((r): r is PromiseFulfilledResult<MarketQuote> => r.status === 'fulfilled')
+    .map((r) => r.value);
 
   return {
     quotes,

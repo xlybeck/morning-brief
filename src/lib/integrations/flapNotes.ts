@@ -1,5 +1,5 @@
 import 'server-only';
-import { HELSINKI_TIMEZONE, getIntegrationEnvDefaults, isMockMode } from '@/lib/config';
+import { HELSINKI_TIMEZONE, getIntegrationEnvDefaults, isModuleMock } from '@/lib/config';
 import { getMockTodos } from '@/lib/mocks/morningData';
 import { createClient } from '@/lib/supabase/server';
 import { getLocalDateParts } from '@/lib/time';
@@ -19,11 +19,181 @@ export interface TodoProvider {
   remove(userId: string, id: string): Promise<void>;
 }
 
+export interface FlapNoteRow {
+  id: string;
+  title?: string | null;
+  content_json?: unknown;
+  is_pinned?: boolean | null;
+  is_archived?: boolean | null;
+  updated_at?: string | null;
+}
+
+interface TipTapNode {
+  type?: string;
+  text?: string;
+  attrs?: Record<string, unknown>;
+  content?: TipTapNode[];
+}
+
+interface KanbanTask {
+  id?: string;
+  title?: string;
+  status?: string;
+  labels?: string[];
+  due_date?: string;
+  order?: number;
+}
+
+function collectPlainText(node: TipTapNode | undefined): string {
+  if (!node) return '';
+  if (typeof node.text === 'string') return node.text;
+  if (!Array.isArray(node.content)) return '';
+  return node.content.map(collectPlainText).join('').replace(/\s+/g, ' ').trim();
+}
+
+function makeNoteTag(title?: string | null, fallback: string = 'NOTE'): string {
+  const clean = (title || '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim();
+  const base = clean || fallback;
+  return base.slice(0, 22).toUpperCase();
+}
+
 /**
- * Modular adapter for Flap Notes.
- * When FLAP_NOTES_API_URL and FLAP_NOTES_API_KEY are set in `.env.local`,
- * wire your exact API endpoints and payload schema inside these methods.
+ * Pure helper (exported for unit tests): extracts checklist items from Flap Notes
+ * TipTap `taskItem` nodes and `kanban_board` `tasks[]`.
  */
+export function extractTasksFromFlapNote(
+  note: FlapNoteRow,
+  todayIso: string = getLocalDateParts(new Date(), HELSINKI_TIMEZONE).isoDate
+): TodoItem[] {
+  const doc = note.content_json as
+    | { type?: string; content?: TipTapNode[]; tasks?: KanbanTask[] }
+    | null
+    | undefined;
+  if (!doc || typeof doc !== 'object') return [];
+
+  const items: TodoItem[] = [];
+
+  if (doc.type === 'kanban_board' && Array.isArray(doc.tasks)) {
+    const tag = makeNoteTag(note.title, 'BOARD');
+    doc.tasks.forEach((task, idx) => {
+      const title = (task.title || '').trim();
+      if (!title || !task.id) return;
+      const labels = Array.isArray(task.labels) ? task.labels : [];
+      const isHigh = labels.some((l) => /high|urgent|p0|p1/i.test(l));
+      const isCompleted = task.status === 'done';
+      items.push({
+        id: `flap-kb:${note.id}:${task.id}`,
+        externalId: `${note.id}:${task.id}`,
+        source: 'flap_notes',
+        title,
+        tag,
+        priority: isHigh ? 'high' : 'normal',
+        isCompleted,
+        dueDate: task.due_date || todayIso,
+        sortOrder: typeof task.order === 'number' ? task.order : idx,
+      });
+    });
+    return items;
+  }
+
+  if (doc.type === 'doc' && Array.isArray(doc.content)) {
+    const tag = makeNoteTag(note.title, 'NOTE');
+    let taskIdx = 0;
+
+    const walk = (nodes: TipTapNode[]) => {
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue;
+        if (node.type === 'taskItem') {
+          const text = collectPlainText(node);
+          const currentIdx = taskIdx;
+          taskIdx += 1;
+          if (text) {
+            items.push({
+              id: `flap-tip:${note.id}:${currentIdx}`,
+              externalId: `${note.id}:${currentIdx}`,
+              source: 'flap_notes',
+              title: text,
+              tag,
+              priority: 'normal',
+              isCompleted: Boolean(node.attrs?.checked),
+              dueDate: todayIso,
+              sortOrder: currentIdx,
+            });
+          }
+          continue;
+        }
+        if (Array.isArray(node.content)) {
+          walk(node.content);
+        }
+      }
+    };
+
+    walk(doc.content);
+  }
+
+  return items;
+}
+
+/**
+ * Pure helper (exported for unit tests): toggles a single task inside a cloned
+ * Flap Notes `content_json` payload.
+ */
+export function toggleTaskInFlapContentJson(
+  contentJson: unknown,
+  kind: 'tip' | 'kb',
+  key: string,
+  completed: boolean
+): { updated: unknown; title: string } {
+  const cloned = JSON.parse(JSON.stringify(contentJson ?? {})) as {
+    type?: string;
+    content?: TipTapNode[];
+    tasks?: KanbanTask[];
+  };
+
+  let matchedTitle = '';
+
+  if (kind === 'kb' && Array.isArray(cloned.tasks)) {
+    cloned.tasks = cloned.tasks.map((task) => {
+      if (task.id === key) {
+        matchedTitle = (task.title || '').trim();
+        return {
+          ...task,
+          status: completed ? 'done' : 'todo',
+          updated_at: new Date().toISOString(),
+        };
+      }
+      return task;
+    });
+    return { updated: cloned, title: matchedTitle };
+  }
+
+  if (kind === 'tip' && Array.isArray(cloned.content)) {
+    const targetIdx = Number(key);
+    let currentIdx = 0;
+
+    const walk = (nodes: TipTapNode[]) => {
+      for (const node of nodes) {
+        if (!node || typeof node !== 'object') continue;
+        if (node.type === 'taskItem') {
+          if (currentIdx === targetIdx) {
+            matchedTitle = collectPlainText(node);
+            node.attrs = { ...(node.attrs ?? {}), checked: completed };
+          }
+          currentIdx += 1;
+          continue;
+        }
+        if (Array.isArray(node.content)) {
+          walk(node.content);
+        }
+      }
+    };
+
+    walk(cloned.content);
+  }
+
+  return { updated: cloned, title: matchedTitle };
+}
+
 class FlapNotesApiAdapter implements TodoProvider {
   readonly source = 'flap_notes' as const;
 
@@ -47,7 +217,7 @@ class FlapNotesApiAdapter implements TodoProvider {
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) {
-      throw new Error(`Flap Notes API responded HTTP ${res.status}`);
+      throw new Error('Unable to load tasks right now.');
     }
     const data = (await res.json()) as {
       items?: Array<{
@@ -65,7 +235,7 @@ class FlapNotesApiAdapter implements TodoProvider {
       externalId: item.id,
       source: 'flap_notes',
       title: item.title,
-      tag: item.tag || 'FLAP NOTES',
+      tag: item.tag || 'TODAY',
       priority: item.priority || 'normal',
       isCompleted: Boolean(item.completed),
       dueDate: item.due_date || today,
@@ -81,15 +251,20 @@ class FlapNotesApiAdapter implements TodoProvider {
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) {
-      throw new Error(`Flap Notes toggle failed HTTP ${res.status}`);
+      throw new Error('Unable to update task right now.');
     }
-    const updated = (await res.json()) as { id: string; title: string; tag?: string; completed?: boolean };
+    const updated = (await res.json()) as {
+      id: string;
+      title: string;
+      tag?: string;
+      completed?: boolean;
+    };
     return {
       id: updated.id,
       externalId: updated.id,
       source: 'flap_notes',
       title: updated.title,
-      tag: updated.tag || 'FLAP NOTES',
+      tag: updated.tag || 'TODAY',
       priority: 'normal',
       isCompleted: Boolean(updated.completed),
       dueDate: getLocalDateParts(new Date(), HELSINKI_TIMEZONE).isoDate,
@@ -109,9 +284,14 @@ class FlapNotesApiAdapter implements TodoProvider {
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) {
-      throw new Error(`Flap Notes create failed HTTP ${res.status}`);
+      throw new Error('Unable to add task right now.');
     }
-    const created = (await res.json()) as { id: string; title: string; tag?: string; completed?: boolean };
+    const created = (await res.json()) as {
+      id: string;
+      title: string;
+      tag?: string;
+      completed?: boolean;
+    };
     return {
       id: created.id,
       externalId: created.id,
@@ -132,7 +312,7 @@ class FlapNotesApiAdapter implements TodoProvider {
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) {
-      throw new Error(`Flap Notes delete failed HTTP ${res.status}`);
+      throw new Error('Unable to remove task right now.');
     }
   }
 }
@@ -166,23 +346,104 @@ class SupabaseTodoAdapter implements TodoProvider {
     const supabase = await createClient();
     if (!supabase) return [];
     const today = getLocalDateParts(new Date(), HELSINKI_TIMEZONE).isoDate;
-    const { data, error } = await supabase
-      .from('todos')
-      .select('*')
-      .eq('user_id', userId)
-      .lte('due_date', today)
-      .order('is_completed', { ascending: true })
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: false })
-      .limit(12);
 
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => this.mapRow(row as Record<string, unknown>));
+    const [ownResult, flapResult] = await Promise.allSettled([
+      supabase
+        .from('todos')
+        .select('*')
+        .eq('user_id', userId)
+        .lte('due_date', today)
+        .order('is_completed', { ascending: true })
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false })
+        .limit(12),
+      supabase
+        .schema('flap')
+        .from('notes')
+        .select('id, title, content_json, is_pinned, is_archived, updated_at')
+        .eq('user_id', userId)
+        .or('is_archived.is.null,is_archived.eq.false')
+        .order('is_pinned', { ascending: false })
+        .order('updated_at', { ascending: false })
+        .limit(15),
+    ]);
+
+    const ownItems: TodoItem[] =
+      ownResult.status === 'fulfilled' && !ownResult.value.error
+        ? (ownResult.value.data ?? []).map((row) =>
+            this.mapRow(row as Record<string, unknown>)
+          )
+        : [];
+
+    const flapItems: TodoItem[] = [];
+    if (flapResult.status === 'fulfilled' && !flapResult.value.error) {
+      for (const note of (flapResult.value.data ?? []) as FlapNoteRow[]) {
+        flapItems.push(...extractTasksFromFlapNote(note, today));
+      }
+    }
+
+    const combined = [...ownItems, ...flapItems];
+    const open = combined.filter((i) => !i.isCompleted).slice(0, 8);
+    const done = combined.filter((i) => i.isCompleted).slice(0, 2);
+    return [...open, ...done];
   }
 
   async toggle(userId: string, id: string, completed: boolean): Promise<TodoItem> {
     const supabase = await createClient();
-    if (!supabase) throw new Error('Supabase client unavailable');
+    if (!supabase) throw new Error('Unable to update task right now.');
+
+    const flapMatch = id.match(/^flap-(tip|kb):([^:]+):(.+)$/);
+    if (flapMatch) {
+      const kind = flapMatch[1] as 'tip' | 'kb';
+      const noteId = flapMatch[2];
+      const key = flapMatch[3];
+
+      const { data: note, error: fetchErr } = await supabase
+        .schema('flap')
+        .from('notes')
+        .select('id, title, content_json')
+        .eq('id', noteId)
+        .eq('user_id', userId)
+        .single();
+
+      if (fetchErr || !note) {
+        throw new Error('Unable to update task right now.');
+      }
+
+      const { updated, title } = toggleTaskInFlapContentJson(
+        note.content_json,
+        kind,
+        key,
+        completed
+      );
+
+      const { error: updateErr } = await supabase
+        .schema('flap')
+        .from('notes')
+        .update({
+          content_json: updated,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', noteId)
+        .eq('user_id', userId);
+
+      if (updateErr) {
+        throw new Error('Unable to update task right now.');
+      }
+
+      return {
+        id,
+        externalId: `${noteId}:${key}`,
+        source: 'flap_notes',
+        title,
+        tag: makeNoteTag(note.title, kind === 'kb' ? 'BOARD' : 'NOTE'),
+        priority: 'normal',
+        isCompleted: completed,
+        dueDate: getLocalDateParts(new Date(), HELSINKI_TIMEZONE).isoDate,
+        sortOrder: 0,
+      };
+    }
+
     const { data, error } = await supabase
       .from('todos')
       .update({
@@ -194,13 +455,13 @@ class SupabaseTodoAdapter implements TodoProvider {
       .select('*')
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error('Unable to update task right now.');
     return this.mapRow(data as Record<string, unknown>);
   }
 
   async create(userId: string, input: CreateTodoInput): Promise<TodoItem> {
     const supabase = await createClient();
-    if (!supabase) throw new Error('Supabase client unavailable');
+    if (!supabase) throw new Error('Unable to add task right now.');
     const today = getLocalDateParts(new Date(), HELSINKI_TIMEZONE).isoDate;
     const { data, error } = await supabase
       .from('todos')
@@ -215,19 +476,22 @@ class SupabaseTodoAdapter implements TodoProvider {
       .select('*')
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error('Unable to add task right now.');
     return this.mapRow(data as Record<string, unknown>);
   }
 
   async remove(userId: string, id: string): Promise<void> {
+    if (id.startsWith('flap-tip:') || id.startsWith('flap-kb:')) {
+      return;
+    }
     const supabase = await createClient();
-    if (!supabase) throw new Error('Supabase client unavailable');
+    if (!supabase) throw new Error('Unable to remove task right now.');
     const { error } = await supabase
       .from('todos')
       .delete()
       .eq('id', Number(id))
       .eq('user_id', userId);
-    if (error) throw new Error(error.message);
+    if (error) throw new Error('Unable to remove task right now.');
   }
 }
 
@@ -243,7 +507,7 @@ export async function fetchTodosBriefing(externalUrlOverride?: string): Promise<
   const env = getIntegrationEnvDefaults();
   const externalUrl = externalUrlOverride || env.flapNotesPublicUrl || null;
 
-  if (isMockMode()) {
+  if (isModuleMock('todos')) {
     const mock = getMockTodos();
     return { ...mock, externalUrl };
   }

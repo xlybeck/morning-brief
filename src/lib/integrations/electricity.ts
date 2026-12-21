@@ -1,5 +1,5 @@
 import 'server-only';
-import { HELSINKI_TIMEZONE, getElectricityEnvDefaults, isMockMode } from '@/lib/config';
+import { HELSINKI_TIMEZONE, getElectricityEnvDefaults, isModuleMock } from '@/lib/config';
 import { finalizeElectricityBriefing, getMockElectricity } from '@/lib/mocks/morningData';
 import { floorToQuarterHour, formatLocalTime, getLocalDateParts } from '@/lib/time';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -63,14 +63,14 @@ async function fetchFromPorssisahkoV2(vatRate: number): Promise<RawQuarterPrice[
     signal: AbortSignal.timeout(7000),
   });
   if (!res.ok) {
-    throw new Error(`porssisahko.net v2 responded HTTP ${res.status}`);
+    throw new Error('Electricity spot prices are temporarily unavailable.');
   }
   const json = (await res.json()) as {
     prices?: Array<{ price: number; startDate: string; endDate?: string }>;
   };
   const prices = json.prices ?? [];
   if (prices.length === 0) {
-    throw new Error('porssisahko.net v2 returned no prices.');
+    throw new Error('Electricity spot prices are temporarily unavailable.');
   }
 
   return prices.map((p) => {
@@ -97,7 +97,7 @@ async function fetchFromSpotHinta(vatRate: number): Promise<RawQuarterPrice[]> {
     }
   );
   if (!res.ok) {
-    throw new Error(`spot-hinta.fi responded HTTP ${res.status}`);
+    throw new Error('Electricity spot prices are temporarily unavailable.');
   }
   const rows = (await res.json()) as Array<{
     DateTime: string;
@@ -105,7 +105,7 @@ async function fetchFromSpotHinta(vatRate: number): Promise<RawQuarterPrice[]> {
     PriceWithTax: number; // EUR/kWh
   }>;
   if (!Array.isArray(rows) || rows.length === 0) {
-    throw new Error('spot-hinta.fi returned no prices.');
+    throw new Error('Electricity spot prices are temporarily unavailable.');
   }
 
   return rows.map((r) => {
@@ -150,7 +150,7 @@ export async function fetchElectricityBriefing(
   prefs: UserPreferences,
   now: Date = new Date()
 ): Promise<ElectricityBriefing> {
-  if (isMockMode()) {
+  if (isModuleMock('electricity')) {
     return getMockElectricity(prefs, now);
   }
 
@@ -160,12 +160,12 @@ export async function fetchElectricityBriefing(
   const todayIso = getLocalDateParts(now, tz).isoDate;
 
   let rawPrices: RawQuarterPrice[] = [];
-  let source = 'Pörssisähkö.net v2';
+  let source = 'Spot Market';
 
   try {
     rawPrices = await fetchFromPorssisahkoV2(vatRate);
   } catch {
-    source = 'Spot-hinta.fi';
+    source = 'Spot Market';
     rawPrices = await fetchFromSpotHinta(vatRate);
   }
 

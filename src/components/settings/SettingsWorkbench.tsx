@@ -662,13 +662,20 @@ export function SettingsWorkbench({
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
             {userEmail ? (
-              <form action={signOut}>
-                <Button type="submit" variant="secondary">
-                  Sign Out
-                </Button>
-              </form>
+              <>
+                <form action={connectGoogleWorkspace}>
+                  <Button type="submit" variant="primary">
+                    Reconnect Calendar &amp; Mail
+                  </Button>
+                </form>
+                <form action={signOut}>
+                  <Button type="submit" variant="secondary">
+                    Sign Out
+                  </Button>
+                </form>
+              </>
             ) : hasSupabase ? (
               <form action={connectGoogleWorkspace}>
                 <Button type="submit" variant="primary">

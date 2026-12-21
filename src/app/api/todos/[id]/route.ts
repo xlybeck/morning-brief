@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { isMockMode } from '@/lib/config';
+import { isModuleMock } from '@/lib/config';
 import { getTodoProvider } from '@/lib/integrations/flapNotes';
 import { createClient } from '@/lib/supabase/server';
 
@@ -20,7 +20,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
     }
 
-    if (isMockMode()) {
+    if (isModuleMock('todos')) {
       return NextResponse.json({ id, isCompleted: parsed.data.isCompleted, source: 'mock' });
     }
 
@@ -32,7 +32,7 @@ export async function PATCH(
 
     const supabase = await createClient();
     if (!supabase) {
-      return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+      return NextResponse.json({ error: 'Unable to update task right now.' }, { status: 503 });
     }
     const {
       data: { user },
@@ -55,7 +55,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await context.params;
-    if (isMockMode()) {
+    if (isModuleMock('todos')) {
       return NextResponse.json({ deleted: true, id });
     }
 
@@ -67,7 +67,7 @@ export async function DELETE(
 
     const supabase = await createClient();
     if (!supabase) {
-      return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+      return NextResponse.json({ error: 'Unable to remove task right now.' }, { status: 503 });
     }
     const {
       data: { user },

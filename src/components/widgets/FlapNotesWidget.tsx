@@ -123,14 +123,16 @@ export function FlapNotesWidget({ initial }: { initial: TodosBriefing }) {
                       meta={item.tag}
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(item.id)}
-                    aria-label={`Remove ${item.title}`}
-                    className="mt-2 p-1 text-outline opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-120 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  {item.source !== 'flap_notes' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(item.id)}
+                      aria-label={`Remove ${item.title}`}
+                      className="mt-2 p-1 text-outline opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-error transition-opacity duration-120 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </div>
               ))
             )}

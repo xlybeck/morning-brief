@@ -8,17 +8,17 @@ afterEach(() => {
 });
 
 describe('isModuleMock', () => {
-  it('defaults news and weather to live while keeping unmigrated modules mocked when USE_MOCK_DATA=true', () => {
+  it('defaults all 7 modules to live when LIVE_MODULES is unset', () => {
     process.env.USE_MOCK_DATA = 'true';
     delete process.env.LIVE_MODULES;
 
     expect(isModuleMock('news')).toBe(false);
     expect(isModuleMock('weather')).toBe(false);
-    expect(isModuleMock('todos')).toBe(true);
-    expect(isModuleMock('training')).toBe(true);
-    expect(isModuleMock('workspace')).toBe(true);
-    expect(isModuleMock('markets')).toBe(true);
-    expect(isModuleMock('electricity')).toBe(true);
+    expect(isModuleMock('todos')).toBe(false);
+    expect(isModuleMock('training')).toBe(false);
+    expect(isModuleMock('workspace')).toBe(false);
+    expect(isModuleMock('markets')).toBe(false);
+    expect(isModuleMock('electricity')).toBe(false);
   });
 
   it('returns false for all modules when USE_MOCK_DATA=false', () => {
