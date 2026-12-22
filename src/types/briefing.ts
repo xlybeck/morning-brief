@@ -167,16 +167,37 @@ export interface GmailThreadItem {
 
 export type WorkspaceConnectionStatus = 'connected' | 'disconnected' | 'error' | 'mock';
 
+export type WorkspaceDisconnectReason =
+  | 'not_connected'
+  | 'expired'
+  | 'needs_config'
+  | 'insufficient_scope';
+
+export type WorkspaceConnectionHealth =
+  | 'auto_sync'
+  | 'session_only'
+  | 'needs_config'
+  | 'expired'
+  | 'disconnected';
+
 export interface WorkspaceCalendarBriefing {
   status: WorkspaceConnectionStatus;
   meetings: CalendarMeeting[];
   errorMessage?: string;
+  reason?: WorkspaceDisconnectReason;
 }
 
 export interface WorkspaceGmailBriefing {
   status: WorkspaceConnectionStatus;
   threads: GmailThreadItem[];
   errorMessage?: string;
+  reason?: WorkspaceDisconnectReason;
+}
+
+export interface WorkspaceBriefing {
+  calendar: WorkspaceCalendarBriefing;
+  gmail: WorkspaceGmailBriefing;
+  health: WorkspaceConnectionHealth;
 }
 
 export type NewsRegion = 'finland' | 'europe' | 'japan' | 'world';

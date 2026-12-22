@@ -1,12 +1,19 @@
 import { NextResponse } from 'next/server';
 import { isAllowedIdentity } from '@/lib/auth';
 import { encryptToken } from '@/lib/crypto';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+
+const GOOGLE_WORKSPACE_SCOPES =
+  'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly';
+
+function hasValidEncryptionKey(): boolean {
+  return /^[0-9a-fA-F]{64}$/.test(process.env.TOKEN_ENCRYPTION_KEY ?? '');
+}
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  const intent = searchParams.get('intent');
   const next = searchParams.get('next') ?? '/';
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
@@ -42,9 +49,9 @@ export async function GET(request: Request) {
   const providerToken = data.session.provider_token;
   const providerRefreshToken = data.session.provider_refresh_token;
 
-  const response = NextResponse.redirect(`${baseOrigin}${safeNext}`);
+  const destination = intent === 'workspace' && safeNext === '/' ? '/' : safeNext;
+  const response = NextResponse.redirect(`${baseOrigin}${destination}`);
 
-  // Store short-lived provider access token in an HttpOnly cookie for Calendar & Mail
   if (providerToken) {
     response.cookies.set('mb_google_access', providerToken, {
       httpOnly: true,
@@ -54,24 +61,22 @@ export async function GET(request: Request) {
       maxAge: 55 * 60,
     });
 
-    const admin = createAdminClient();
-    if (admin && process.env.TOKEN_ENCRYPTION_KEY) {
-      const payload: Record<string, unknown> = {
-        user_id: data.user.id,
-        provider: 'google',
-        encrypted_access_token: encryptToken(providerToken),
-        scopes:
-          'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly',
-        expires_at: new Date(Date.now() + 55 * 60_000).toISOString(),
-      };
-      if (providerRefreshToken) {
-        payload.encrypted_refresh_token = encryptToken(providerRefreshToken);
+    if (hasValidEncryptionKey()) {
+      try {
+        const { error: rpcError } = await supabase.rpc('upsert_google_oauth_token', {
+          p_encrypted_access_token: encryptToken(providerToken),
+          p_encrypted_refresh_token: providerRefreshToken
+            ? encryptToken(providerRefreshToken)
+            : null,
+          p_scopes: GOOGLE_WORKSPACE_SCOPES,
+          p_expires_at: new Date(Date.now() + 55 * 60_000).toISOString(),
+        });
+        if (rpcError) {
+          console.error('[auth/callback] token persist failed:', rpcError.message);
+        }
+      } catch (err) {
+        console.error('[auth/callback] token persist failed:', err);
       }
-
-      await admin
-        .schema('morning_brief_internal')
-        .from('user_oauth_tokens')
-        .upsert(payload, { onConflict: 'user_id' });
     }
   }
 

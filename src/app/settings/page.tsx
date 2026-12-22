@@ -3,10 +3,11 @@ import { TopBar } from '@/components/layout/TopBar';
 import { SettingsWorkbench } from '@/components/settings/SettingsWorkbench';
 import { HELSINKI_TIMEZONE, hasSupabaseConfig, isMockMode } from '@/lib/config';
 import { listUserKanbanBoards } from '@/lib/integrations/flapNotes';
+import { getWorkspaceConnectionHealth } from '@/lib/integrations/googleWorkspace';
 import { getEffectivePreferences } from '@/lib/preferences-server';
 import { createClient } from '@/lib/supabase/server';
 import { formatMastheadDate } from '@/lib/time';
-import type { KanbanBoardOption } from '@/types/briefing';
+import type { KanbanBoardOption, WorkspaceConnectionHealth } from '@/types/briefing';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,7 @@ export default async function SettingsPage() {
   const hasSupabase = hasSupabaseConfig();
   let userEmail: string | null = null;
   let availableBoards: KanbanBoardOption[] = [];
+  let workspaceHealth: WorkspaceConnectionHealth = 'disconnected';
 
   if (hasSupabase) {
     const supabase = await createClient();
@@ -25,11 +27,12 @@ export default async function SettingsPage() {
       } = await supabase.auth.getUser();
       userEmail = user?.email ?? null;
       if (user) {
-        try {
-          availableBoards = await listUserKanbanBoards();
-        } catch {
-          availableBoards = [];
-        }
+        const [boardsRes, healthRes] = await Promise.allSettled([
+          listUserKanbanBoards(),
+          getWorkspaceConnectionHealth(),
+        ]);
+        availableBoards = boardsRes.status === 'fulfilled' ? boardsRes.value : [];
+        workspaceHealth = healthRes.status === 'fulfilled' ? healthRes.value : 'disconnected';
       }
     }
   }
@@ -49,6 +52,7 @@ export default async function SettingsPage() {
           hasSupabase={hasSupabase}
           userEmail={userEmail}
           availableBoards={availableBoards}
+          workspaceHealth={workspaceHealth}
         />
       </main>
       <EditorialFooter isMock={mock} />

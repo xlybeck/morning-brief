@@ -6,6 +6,11 @@ import { ALLOWED_USER_EMAIL } from '@/lib/auth';
 import { getPublicSiteUrl } from '@/lib/config';
 import { createClient } from '@/lib/supabase/server';
 
+const GOOGLE_WORKSPACE_SCOPES = [
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/calendar.readonly',
+].join(' ');
+
 async function resolveOrigin(): Promise<string> {
   const h = await headers();
   const host = h.get('x-forwarded-host') || h.get('host');
@@ -27,7 +32,9 @@ export async function signInWithGoogle() {
     provider: 'google',
     options: {
       redirectTo: `${origin}/auth/callback`,
+      scopes: GOOGLE_WORKSPACE_SCOPES,
       queryParams: {
+        access_type: 'offline',
         login_hint: ALLOWED_USER_EMAIL,
       },
     },
@@ -50,11 +57,8 @@ export async function connectGoogleWorkspace() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${origin}/auth/callback`,
-      scopes: [
-        'https://www.googleapis.com/auth/gmail.readonly',
-        'https://www.googleapis.com/auth/calendar.readonly',
-      ].join(' '),
+      redirectTo: `${origin}/auth/callback?intent=workspace`,
+      scopes: GOOGLE_WORKSPACE_SCOPES,
       queryParams: {
         access_type: 'offline',
         prompt: 'consent',
@@ -68,6 +72,22 @@ export async function connectGoogleWorkspace() {
   }
 
   redirect(data.url);
+}
+
+export async function disconnectGoogleWorkspace() {
+  const cookieStore = await cookies();
+  cookieStore.delete('mb_google_access');
+
+  const supabase = await createClient();
+  if (supabase) {
+    try {
+      await supabase.rpc('delete_google_oauth_token');
+    } catch {
+      // Safe to ignore if unauthenticated or no stored token
+    }
+  }
+
+  redirect('/settings');
 }
 
 export async function signOut() {

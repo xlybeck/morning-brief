@@ -22,7 +22,7 @@ import { WorkspaceWidget } from '@/components/widgets/WorkspaceWidget';
 import { HELSINKI_TIMEZONE, isMockMode } from '@/lib/config';
 import { fetchElectricityBriefing } from '@/lib/integrations/electricity';
 import { fetchTodosBriefing } from '@/lib/integrations/flapNotes';
-import { fetchPriorityGmail, fetchTodayCalendar } from '@/lib/integrations/googleWorkspace';
+import { fetchWorkspaceBriefing } from '@/lib/integrations/googleWorkspace';
 import { fetchMarketsBriefing } from '@/lib/integrations/markets';
 import { getCachedNewsBriefing } from '@/lib/integrations/news';
 import { fetchTrainingBriefing } from '@/lib/integrations/training';
@@ -63,12 +63,9 @@ async function TrainingSlot({ prefs }: { prefs: UserPreferences }) {
   return <TrainingWidget training={training} />;
 }
 
-async function WorkspaceSlot() {
-  const [calendar, gmail] = await Promise.all([
-    fetchTodayCalendar(),
-    fetchPriorityGmail(),
-  ]);
-  return <WorkspaceWidget calendar={calendar} gmail={gmail} />;
+async function WorkspaceSlot({ timezone }: { timezone: string }) {
+  const workspace = await fetchWorkspaceBriefing({ timezone });
+  return <WorkspaceWidget initial={workspace} />;
 }
 
 async function MarketsSlot({ prefs }: { prefs: UserPreferences }) {
@@ -191,7 +188,7 @@ export default async function HomePage() {
               <div className="md:col-span-2 lg:col-span-4 flex flex-col">
                 <WidgetErrorBoundary title="Schedule & Mail">
                   <Suspense fallback={<CardModuleSkeleton rows={5} />}>
-                    <WorkspaceSlot />
+                    <WorkspaceSlot timezone={tz} />
                   </Suspense>
                 </WidgetErrorBoundary>
               </div>

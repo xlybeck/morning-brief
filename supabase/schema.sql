@@ -298,6 +298,124 @@ create trigger trg_user_oauth_tokens_updated_at
   for each row execute function morning_brief.handle_updated_at();
 
 -- -----------------------------------------------------------------------------
+-- 6b. Secure SECURITY DEFINER RPCs for single-owner encrypted Google OAuth tokens
+-- -----------------------------------------------------------------------------
+create or replace function morning_brief.upsert_google_oauth_token(
+  p_encrypted_access_token text,
+  p_encrypted_refresh_token text,
+  p_scopes text,
+  p_expires_at timestamptz
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null or not exists (
+    select 1 from morning_brief.allowed_users where user_id = v_uid
+  ) then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+
+  insert into morning_brief_internal.user_oauth_tokens (
+    user_id,
+    provider,
+    encrypted_access_token,
+    encrypted_refresh_token,
+    scopes,
+    expires_at,
+    updated_at
+  )
+  values (
+    v_uid,
+    'google',
+    p_encrypted_access_token,
+    p_encrypted_refresh_token,
+    p_scopes,
+    p_expires_at,
+    now()
+  )
+  on conflict (user_id) do update set
+    encrypted_access_token = excluded.encrypted_access_token,
+    encrypted_refresh_token = coalesce(
+      excluded.encrypted_refresh_token,
+      morning_brief_internal.user_oauth_tokens.encrypted_refresh_token
+    ),
+    scopes = coalesce(
+      excluded.scopes,
+      morning_brief_internal.user_oauth_tokens.scopes
+    ),
+    expires_at = excluded.expires_at,
+    updated_at = now();
+end;
+$$;
+
+create or replace function morning_brief.get_google_oauth_token()
+returns table (
+  encrypted_access_token text,
+  encrypted_refresh_token text,
+  scopes text,
+  expires_at timestamptz,
+  updated_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null or not exists (
+    select 1 from morning_brief.allowed_users where user_id = v_uid
+  ) then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+
+  return query
+    select
+      t.encrypted_access_token,
+      t.encrypted_refresh_token,
+      t.scopes,
+      t.expires_at,
+      t.updated_at
+    from morning_brief_internal.user_oauth_tokens t
+    where t.user_id = v_uid
+    limit 1;
+end;
+$$;
+
+create or replace function morning_brief.delete_google_oauth_token()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null or not exists (
+    select 1 from morning_brief.allowed_users where user_id = v_uid
+  ) then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+
+  delete from morning_brief_internal.user_oauth_tokens
+  where user_id = v_uid;
+end;
+$$;
+
+revoke all on function morning_brief.upsert_google_oauth_token(text, text, text, timestamptz) from public, anon;
+revoke all on function morning_brief.get_google_oauth_token() from public, anon;
+revoke all on function morning_brief.delete_google_oauth_token() from public, anon;
+
+grant execute on function morning_brief.upsert_google_oauth_token(text, text, text, timestamptz) to authenticated, service_role;
+grant execute on function morning_brief.get_google_oauth_token() to authenticated, service_role;
+grant execute on function morning_brief.delete_google_oauth_token() to authenticated, service_role;
+
+-- -----------------------------------------------------------------------------
 -- Explicit Schema & Table Grants
 -- -----------------------------------------------------------------------------
 grant usage on schema morning_brief to authenticated, service_role;

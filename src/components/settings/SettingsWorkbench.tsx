@@ -14,7 +14,11 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { connectGoogleWorkspace, signOut } from '@/app/auth/actions';
+import {
+  connectGoogleWorkspace,
+  disconnectGoogleWorkspace,
+  signOut,
+} from '@/app/auth/actions';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -37,6 +41,7 @@ import type {
   NewsSourcePlacement,
   TickerConfig,
   UserPreferences,
+  WorkspaceConnectionHealth,
 } from '@/types/briefing';
 
 const PLACEMENT_LABELS: Record<NewsSourcePlacement, string> = {
@@ -67,7 +72,41 @@ interface SettingsWorkbenchProps {
   hasSupabase: boolean;
   userEmail: string | null;
   availableBoards?: KanbanBoardOption[];
+  workspaceHealth?: WorkspaceConnectionHealth;
 }
+
+const WORKSPACE_HEALTH_META: Record<
+  WorkspaceConnectionHealth,
+  { badge: string; variant: 'success' | 'accent' | 'status'; description: string }
+> = {
+  auto_sync: {
+    badge: 'AUTO-SYNC ACTIVE',
+    variant: 'success',
+    description: 'Calendar and priority mail stay connected automatically in the background.',
+  },
+  session_only: {
+    badge: 'SESSION ONLY',
+    variant: 'accent',
+    description:
+      'Connected for this session. Reconnect once to enable automatic background refresh.',
+  },
+  needs_config: {
+    badge: 'SESSION ONLY',
+    variant: 'accent',
+    description:
+      'Background refresh is not active yet. Calendar and mail remain available for the current session.',
+  },
+  expired: {
+    badge: 'RECONNECT NEEDED',
+    variant: 'accent',
+    description: 'Your connection expired. Reconnect once to resume daily updates.',
+  },
+  disconnected: {
+    badge: 'OFFLINE',
+    variant: 'status',
+    description: 'Connect your account to show today\u0027s meetings and priority messages.',
+  },
+};
 
 export function SettingsWorkbench({
   initialPrefs,
@@ -75,6 +114,7 @@ export function SettingsWorkbench({
   hasSupabase,
   userEmail,
   availableBoards = [],
+  workspaceHealth = 'disconnected',
 }: SettingsWorkbenchProps) {
   const [prefs, setPrefs] = useState<UserPreferences>(initialPrefs);
   const [customSymbol, setCustomSymbol] = useState('');
@@ -1586,12 +1626,19 @@ export function SettingsWorkbench({
       <Card variant="action">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
           <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-headline-md text-on-surface">
-              Account &amp; Calendar Sync
-            </h2>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <h2 className="font-headline text-headline-md text-on-surface">
+                Account &amp; Calendar Sync
+              </h2>
+              {userEmail ? (
+                <Badge variant={WORKSPACE_HEALTH_META[workspaceHealth].variant}>
+                  {WORKSPACE_HEALTH_META[workspaceHealth].badge}
+                </Badge>
+              ) : null}
+            </div>
             <p className="font-body text-body-sm text-on-surface-variant">
               {userEmail
-                ? `Signed in as ${userEmail}. Calendar and priority mail sync with read-only access.`
+                ? `Signed in as ${userEmail}. ${WORKSPACE_HEALTH_META[workspaceHealth].description}`
                 : !hasSupabase
                   ? 'Sign-in is not active in this session.'
                   : isMock
@@ -1608,6 +1655,13 @@ export function SettingsWorkbench({
                     Reconnect Calendar &amp; Mail
                   </Button>
                 </form>
+                {workspaceHealth !== 'disconnected' ? (
+                  <form action={disconnectGoogleWorkspace}>
+                    <Button type="submit" variant="secondary">
+                      Disconnect
+                    </Button>
+                  </form>
+                ) : null}
                 <form action={signOut}>
                   <Button type="submit" variant="secondary">
                     Sign Out
