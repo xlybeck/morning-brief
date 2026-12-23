@@ -333,6 +333,7 @@ export const newsSourceConfigSchema = z.object({
     .refine((v) => isSafePublicUrl(v), 'Enter a valid public feed URL or domain'),
   placement: z.enum(['lead', 'finland', 'europe', 'japan', 'world']),
   enabled: z.boolean(),
+  priority: z.enum(['high', 'normal', 'low']).optional(),
 });
 
 export const tickerConfigSchema = z.object({

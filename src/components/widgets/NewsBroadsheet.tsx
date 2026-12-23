@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { SlidersHorizontal } from 'lucide-react';
+import { RefreshCw, SlidersHorizontal, Star } from 'lucide-react';
 import { useState } from 'react';
+import { formatLocalTime } from '@/lib/time';
 import type { NewsBriefing, NewsRegion } from '@/types/briefing';
 
 const REGION_META: Array<{ key: NewsRegion; label: string; sources: string }> = [
@@ -16,19 +17,53 @@ type FilterKey = 'all' | NewsRegion;
 
 export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [override, setOverride] = useState<{ baseAt: string; data: NewsBriefing } | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+
+  const briefing = override && override.baseAt === news.fetchedAt ? override.data : news;
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    setRefreshError(null);
+    try {
+      const res = await fetch('/api/news?refresh=1', { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error('Refresh failed');
+      }
+      const fresh = (await res.json()) as NewsBriefing;
+      setOverride({ baseAt: news.fetchedAt, data: fresh });
+      window.dispatchEvent(new CustomEvent('mb:news-refreshed', { detail: fresh }));
+    } catch {
+      setRefreshError('Unable to refresh feeds right now.');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const visibleRegions =
     filter === 'all'
       ? REGION_META
       : REGION_META.filter((r) => r.key === filter);
 
+  const updatedTime = formatLocalTime(briefing.fetchedAt, 'Europe/Helsinki');
+
   return (
     <section id="dispatches" className="py-gutter-xl md:py-section border-b border-outline-variant">
       <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin flex flex-col gap-gutter-xl">
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
-          <h2 className="font-headline text-headline-lg text-on-surface">
-            Morning Dispatches
-          </h2>
+          <div className="flex flex-col gap-1">
+            <h2 className="font-headline text-headline-lg text-on-surface">
+              Morning Dispatches
+            </h2>
+            <span
+              suppressHydrationWarning
+              className="font-mono text-label-sm uppercase text-outline tabular-nums"
+            >
+              UPDATED {updatedTime}
+            </span>
+          </div>
 
           <div
             className="flex flex-wrap items-center gap-gutter-sm"
@@ -64,6 +99,19 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
                 {r.label.charAt(0) + r.label.slice(1).toLowerCase()}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => void handleRefresh()}
+              disabled={isRefreshing}
+              aria-label="Refresh news feeds"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-sm border border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 ease-out cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-primary' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isRefreshing ? 'Refreshing' : 'Refresh'}</span>
+            </button>
             <Link
               href="/settings#news"
               className="inline-flex items-center gap-1 min-h-[38px] px-3 py-1.5 rounded-sm border border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-primary font-mono text-label-sm uppercase transition-colors duration-120 ease-out"
@@ -74,6 +122,12 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
           </div>
         </header>
 
+        {refreshError ? (
+          <p className="font-mono text-label-sm text-error -mt-gutter-md">
+            {refreshError}
+          </p>
+        ) : null}
+
         <div
           className={`grid gap-gutter-lg items-start ${
             filter === 'all'
@@ -82,7 +136,7 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
           }`}
         >
           {visibleRegions.map((region) => {
-            const items = news.regions[region.key] ?? [];
+            const items = briefing.regions[region.key] ?? [];
             const leadItems = items.slice(0, 2);
             const secondaryItems = items.slice(2, 6);
 
@@ -93,7 +147,7 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
                     {region.label}
                   </span>
                   <span className="font-mono text-label-sm text-outline truncate">
-                    {news.regionSources?.[region.key]?.join(' · ') || region.sources}
+                    {briefing.regionSources?.[region.key]?.join(' · ') || region.sources}
                   </span>
                 </div>
 
@@ -114,8 +168,14 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
                         >
                           <div className="flex flex-col gap-gutter-xs">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-label-sm uppercase text-outline truncate">
-                                {article.sourceName}
+                              <span className="inline-flex items-center gap-1 font-mono text-label-sm uppercase text-outline truncate min-w-0">
+                                {article.sourcePriority === 'high' ? (
+                                  <Star
+                                    className="w-3 h-3 fill-primary text-primary shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                                <span className="truncate">{article.sourceName}</span>
                               </span>
                               <span className="font-mono text-label-sm text-outline tabular-nums shrink-0">
                                 {article.relativeTime}
@@ -146,8 +206,14 @@ export function NewsBroadsheet({ news }: { news: NewsBriefing }) {
                               className="group flex flex-col gap-0.5"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-label-sm uppercase text-outline truncate">
-                                  {article.shortSource}
+                                <span className="inline-flex items-center gap-1 font-mono text-label-sm uppercase text-outline truncate min-w-0">
+                                  {article.sourcePriority === 'high' ? (
+                                    <Star
+                                      className="w-3 h-3 fill-primary text-primary shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                  ) : null}
+                                  <span className="truncate">{article.shortSource}</span>
                                 </span>
                                 <span className="font-mono text-label-sm text-outline tabular-nums shrink-0">
                                   {article.relativeTime}

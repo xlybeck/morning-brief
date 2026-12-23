@@ -8,7 +8,11 @@ import {
   selectLeadStory,
   stripHtmlAndDecode,
 } from '@/lib/integrations/news';
-import { isSafePublicUrl, normalizeNewsSourceUrl } from '@/lib/preferences';
+import {
+  isSafePublicUrl,
+  newsSourceConfigSchema,
+  normalizeNewsSourceUrl,
+} from '@/lib/preferences';
 
 describe('news RSS parsing & deduplication', () => {
   it('strips HTML tags and decodes common and numeric entities', () => {
@@ -194,5 +198,137 @@ describe('news RSS parsing & deduplication', () => {
 
     const { leadStory } = selectLeadStory(items, now, ['Endurance Sports']);
     expect(leadStory?.id).toBe('sport-match');
+  });
+
+  it('boosts high-priority sources in regional columns while keeping breaking news ahead of stale items', () => {
+    const now = new Date('2026-12-23T08:00:00Z');
+    const make = (
+      id: string,
+      hoursAgo: number,
+      sourcePriority: 'high' | 'normal' | 'low',
+      sourceRank: number
+    ) => ({
+      id,
+      region: 'finland' as const,
+      sourceName: id,
+      shortSource: id,
+      title: `Unique headline for ${id}`,
+      summary: 'A concise editorial dispatch summary for testing.',
+      url: `https://example.com/${id}`,
+      publishedAt: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(),
+      publishedLabel: '08:00',
+      relativeTime: `${hoursAgo}h ago`,
+      sourcePriority,
+      sourceRank,
+    });
+
+    const ranked = deduplicateAndCapNews(
+      [
+        make('low-fresh', 1, 'low', 0),
+        make('normal-fresh', 1, 'normal', 1),
+        make('high-6h', 6, 'high', 2),
+        make('high-stale', 72, 'high', 0),
+      ],
+      5,
+      now
+    );
+
+    expect(ranked[0].id).toBe('high-6h');
+    expect(ranked[1].id).toBe('normal-fresh');
+    expect(ranked[2].id).toBe('low-fresh');
+    expect(ranked[3].id).toBe('high-stale');
+  });
+
+  it('breaks ties by within-section sourceRank when priorities match', () => {
+    const now = new Date('2026-12-23T08:00:00Z');
+    const publishedAt = new Date(now.getTime() - 2 * 3_600_000).toISOString();
+    const ranked = deduplicateAndCapNews(
+      [
+        {
+          id: 'second-source',
+          region: 'europe',
+          sourceName: 'Source B',
+          shortSource: 'B',
+          title: 'Headline from second ranked outlet',
+          summary: 'Summary B',
+          url: 'https://example.com/b',
+          publishedAt,
+          publishedLabel: '06:00',
+          relativeTime: '2h ago',
+          sourcePriority: 'normal',
+          sourceRank: 3,
+        },
+        {
+          id: 'first-source',
+          region: 'europe',
+          sourceName: 'Source A',
+          shortSource: 'A',
+          title: 'Headline from first ranked outlet',
+          summary: 'Summary A',
+          url: 'https://example.com/a',
+          publishedAt,
+          publishedLabel: '06:00',
+          relativeTime: '2h ago',
+          sourcePriority: 'normal',
+          sourceRank: 0,
+        },
+      ],
+      5,
+      now
+    );
+
+    expect(ranked[0].id).toBe('first-source');
+    expect(ranked[1].id).toBe('second-source');
+  });
+
+  it('prefers user-prioritised high sources over low sources in selectLeadStory', () => {
+    const now = new Date('2026-12-23T08:00:00Z');
+    const makeLead = (
+      id: string,
+      sourceName: string,
+      hoursAgo: number,
+      sourcePriority: 'high' | 'normal' | 'low',
+      sourceRank: number
+    ) => ({
+      id,
+      region: 'world' as const,
+      sourceName,
+      shortSource: sourceName,
+      title: `Breakthrough AI chip efficiency report from ${id}`,
+      summary:
+        'Researchers published detailed benchmarks showing substantial energy reductions across modern inference clusters.',
+      url: `https://example.com/${id}`,
+      publishedAt: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(),
+      publishedLabel: '06:00',
+      relativeTime: `${hoursAgo}h ago`,
+      sourcePriority,
+      sourceRank,
+    });
+
+    const { leadStory } = selectLeadStory(
+      [
+        makeLead('mit-low', 'MIT Technology Review', 1, 'low', 0),
+        makeLead('custom-high', 'Custom Wire', 3, 'high', 2),
+      ],
+      now
+    );
+    expect(leadStory?.id).toBe('custom-high');
+  });
+
+  it('validates optional priority field in newsSourceConfigSchema', () => {
+    const base = {
+      id: 'yle-news',
+      name: 'Yle News',
+      shortName: 'Yle',
+      url: 'https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS',
+      placement: 'finland' as const,
+      enabled: true,
+    };
+
+    expect(newsSourceConfigSchema.safeParse(base).success).toBe(true);
+    expect(newsSourceConfigSchema.safeParse({ ...base, priority: 'high' }).success).toBe(true);
+    expect(newsSourceConfigSchema.safeParse({ ...base, priority: 'normal' }).success).toBe(true);
+    expect(newsSourceConfigSchema.safeParse({ ...base, priority: 'low' }).success).toBe(true);
+    expect(newsSourceConfigSchema.safeParse({ ...base, priority: 'urgent' }).success).toBe(false);
   });
 });

@@ -10,6 +10,7 @@ import {
   LocateFixed,
   Plus,
   Sparkles,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ import type {
   NewsDiscoveryResult,
   NewsSourceConfig,
   NewsSourcePlacement,
+  NewsSourcePriority,
   TickerConfig,
   UserPreferences,
   WorkspaceConnectionHealth,
@@ -131,6 +133,7 @@ export function SettingsWorkbench({
   const [newSourceName, setNewSourceName] = useState('');
   const [newSourceUrl, setNewSourceUrl] = useState('');
   const [newSourcePlacement, setNewSourcePlacement] = useState<NewsSourcePlacement>('lead');
+  const [sourceSectionFilter, setSourceSectionFilter] = useState<'all' | NewsSourcePlacement>('all');
   const [sourceError, setSourceError] = useState<string | null>(null);
   const [discoverQuery, setDiscoverQuery] = useState('');
   const [discoverPlacement, setDiscoverPlacement] = useState<NewsSourcePlacement>('lead');
@@ -436,6 +439,43 @@ export function SettingsWorkbench({
         s.id === id ? { ...s, enabled: !s.enabled } : s
       ),
     };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
+
+  const cycleNewsSourcePriority = (id: string) => {
+    const order: NewsSourcePriority[] = ['normal', 'high', 'low'];
+    const nextPrefs = {
+      ...prefs,
+      newsSources: prefs.newsSources.map((s) => {
+        if (s.id !== id) return s;
+        const curr = s.priority ?? 'normal';
+        const next = order[(order.indexOf(curr) + 1) % order.length];
+        return { ...s, priority: next };
+      }),
+    };
+    setPrefs(nextPrefs);
+    void persist(nextPrefs);
+  };
+
+  const moveNewsSource = (id: string, delta: -1 | 1) => {
+    const index = prefs.newsSources.findIndex((s) => s.id === id);
+    if (index === -1) return;
+    const placement = prefs.newsSources[index].placement;
+    const peerIndices = prefs.newsSources
+      .map((s, i) => (s.placement === placement ? i : -1))
+      .filter((i) => i !== -1);
+    const posInPeers = peerIndices.indexOf(index);
+    const targetPeerPos = posInPeers + delta;
+    if (targetPeerPos < 0 || targetPeerPos >= peerIndices.length) return;
+
+    const swapIndex = peerIndices[targetPeerPos];
+    const nextSources = [...prefs.newsSources];
+    [nextSources[index], nextSources[swapIndex]] = [
+      nextSources[swapIndex],
+      nextSources[index],
+    ];
+    const nextPrefs = { ...prefs, newsSources: nextSources };
     setPrefs(nextPrefs);
     void persist(nextPrefs);
   };
@@ -1242,9 +1282,14 @@ export function SettingsWorkbench({
 
           {/* News Sources */}
           <div className="flex flex-col gap-gutter-md pt-gutter-md border-t border-outline-variant">
-            <span className="font-mono text-label-sm uppercase text-outline">
-              Publications &amp; Feeds
-            </span>
+            <div className="flex flex-col gap-1">
+              <span className="font-mono text-label-sm uppercase text-outline">
+                Publications &amp; Feeds
+              </span>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Star priority sources or reorder within each section to rank them higher.
+              </p>
+            </div>
 
             <form
               onSubmit={addCustomNewsSource}
@@ -1305,42 +1350,129 @@ export function SettingsWorkbench({
               <p className="font-mono text-label-sm text-error -mt-2">{sourceError}</p>
             ) : null}
 
-            <div className="flex flex-col divide-y divide-outline-variant border-t border-outline-variant">
-              {prefs.newsSources.map((source) => (
-                <div
-                  key={source.id}
-                  className="py-2.5 flex flex-wrap items-center justify-between gap-gutter-sm"
-                >
-                  <div className="flex items-center gap-gutter-md min-w-0">
-                    <input
-                      type="checkbox"
-                      checked={source.enabled}
-                      onChange={() => toggleNewsSource(source.id)}
-                      aria-label={`Enable ${source.name}`}
-                      className="mb-checkbox"
-                    />
-                    <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-gutter-sm min-w-0">
-                      <span className="font-body text-body-md text-on-surface truncate">
-                        {source.name}
-                      </span>
-                      <span className="font-mono text-label-sm text-primary uppercase shrink-0">
-                        {PLACEMENT_LABELS[source.placement]}
-                      </span>
-                      <span className="font-mono text-label-sm text-outline truncate">
-                        {getHostLabel(source.url)}
-                      </span>
-                    </div>
-                  </div>
+            <div
+              className="flex flex-wrap items-center gap-gutter-xs"
+              role="group"
+              aria-label="Filter publications by section"
+            >
+              {(['all', 'lead', 'finland', 'europe', 'japan', 'world'] as const).map(
+                (section) => (
                   <button
+                    key={section}
                     type="button"
-                    onClick={() => removeNewsSource(source.id)}
-                    aria-label={`Remove ${source.name}`}
-                    className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-outline hover:border-error hover:text-error cursor-pointer"
+                    aria-pressed={sourceSectionFilter === section}
+                    onClick={() => setSourceSectionFilter(section)}
+                    className={`inline-flex items-center min-h-[38px] px-3 py-1.5 rounded-sm border font-mono text-label-sm uppercase transition-colors duration-120 cursor-pointer ${
+                      sourceSectionFilter === section
+                        ? 'border-primary bg-surface-container-high text-primary'
+                        : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-primary'
+                    }`}
                   >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    {section === 'all' ? 'All' : PLACEMENT_LABELS[section]}
                   </button>
-                </div>
-              ))}
+                )
+              )}
+            </div>
+
+            <div className="flex flex-col divide-y divide-outline-variant border-t border-outline-variant">
+              {prefs.newsSources
+                .filter(
+                  (source) =>
+                    sourceSectionFilter === 'all' ||
+                    source.placement === sourceSectionFilter
+                )
+                .map((source) => {
+                  const priority: NewsSourcePriority = source.priority ?? 'normal';
+                  const peers = prefs.newsSources.filter(
+                    (s) => s.placement === source.placement
+                  );
+                  const peerIdx = peers.findIndex((s) => s.id === source.id);
+                  const isFirstInSection = peerIdx <= 0;
+                  const isLastInSection = peerIdx === peers.length - 1;
+
+                  return (
+                    <div
+                      key={source.id}
+                      className="py-2.5 flex flex-wrap items-center justify-between gap-gutter-sm"
+                    >
+                      <div className="flex items-center gap-gutter-md min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={source.enabled}
+                          onChange={() => toggleNewsSource(source.id)}
+                          aria-label={`Enable ${source.name}`}
+                          className="mb-checkbox"
+                        />
+                        <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-gutter-sm min-w-0">
+                          <span className="font-body text-body-md text-on-surface truncate">
+                            {source.name}
+                          </span>
+                          <span className="font-mono text-label-sm text-primary uppercase shrink-0">
+                            {PLACEMENT_LABELS[source.placement]}
+                          </span>
+                          <span className="font-mono text-label-sm text-outline truncate">
+                            {getHostLabel(source.url)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => cycleNewsSourcePriority(source.id)}
+                          aria-label={`Priority for ${source.name}: ${priority}. Click to cycle.`}
+                          title="Cycle priority: Normal, High, Low"
+                          className={`inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-sm border font-mono text-label-sm uppercase transition-colors duration-120 cursor-pointer ${
+                            priority === 'high'
+                              ? 'border-primary bg-surface-container-high text-primary'
+                              : priority === 'low'
+                                ? 'border-outline-variant text-outline hover:border-primary hover:text-on-surface-variant'
+                                : 'border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary'
+                          }`}
+                        >
+                          {priority !== 'low' ? (
+                            <Star
+                              className={`w-3 h-3 ${priority === 'high' ? 'fill-primary text-primary' : ''}`}
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                          <span>
+                            {priority === 'high'
+                              ? 'High'
+                              : priority === 'low'
+                                ? 'Low'
+                                : 'Normal'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveNewsSource(source.id, -1)}
+                          disabled={isFirstInSection}
+                          aria-label={`Move ${source.name} up in ${PLACEMENT_LABELS[source.placement]}`}
+                          className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveNewsSource(source.id, 1)}
+                          disabled={isLastInSection}
+                          aria-label={`Move ${source.name} down in ${PLACEMENT_LABELS[source.placement]}`}
+                          className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeNewsSource(source.id)}
+                          aria-label={`Remove ${source.name}`}
+                          className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] p-1.5 rounded-sm border border-outline-variant text-outline hover:border-error hover:text-error cursor-pointer ml-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
 
             {availableSourcePresets.length > 0 ? (

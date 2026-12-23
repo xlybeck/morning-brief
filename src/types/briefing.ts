@@ -204,6 +204,8 @@ export type NewsRegion = 'finland' | 'europe' | 'japan' | 'world';
 
 export type NewsSourcePlacement = NewsRegion | 'lead';
 
+export type NewsSourcePriority = 'high' | 'normal' | 'low';
+
 export interface NewsSourceConfig {
   id: string;
   name: string;
@@ -211,6 +213,7 @@ export interface NewsSourceConfig {
   url: string;
   placement: NewsSourcePlacement;
   enabled: boolean;
+  priority?: NewsSourcePriority;
 }
 
 export interface DiscoveredNewsSource {
@@ -241,6 +244,8 @@ export interface NewsItem {
   publishedAt: string;
   publishedLabel: string;
   relativeTime: string;
+  sourcePriority?: NewsSourcePriority;
+  sourceRank?: number;
 }
 
 export interface NewsBriefing {
