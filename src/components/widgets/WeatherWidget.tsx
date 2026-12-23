@@ -1,3 +1,7 @@
+'use client';
+
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { WeatherLocationButton } from '@/components/widgets/WeatherLocationButton';
 import type { WeatherBriefing, WeatherSymbolKey } from '@/types/briefing';
@@ -89,7 +93,13 @@ function WeatherGlyph({ symbol }: { symbol: WeatherSymbolKey }) {
   );
 }
 
-function TemperatureArc({ points }: { points: Array<{ label: string; tempC: number }> }) {
+function TemperatureArc({
+  points,
+  idSuffix,
+}: {
+  points: Array<{ label: string; tempC: number }>;
+  idSuffix: string;
+}) {
   if (points.length < 2) return null;
   const temps = points.map((p) => p.tempC);
   const minT = Math.min(...temps);
@@ -117,6 +127,8 @@ function TemperatureArc({ points }: { points: Array<{ label: string; tempC: numb
     .join(' ');
 
   const areaD = `${pathD} L ${coords[coords.length - 1].x.toFixed(1)} ${height} L ${coords[0].x.toFixed(1)} ${height} Z`;
+  const gradId = `tempArcGrad-${idSuffix}`;
+  const fillId = `tempArcFill-${idSuffix}`;
 
   return (
     <svg
@@ -125,21 +137,21 @@ function TemperatureArc({ points }: { points: Array<{ label: string; tempC: numb
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="tempArcGrad" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#A1CAFB" stopOpacity="0.9" />
           <stop offset="55%" stopColor="#F2BE71" stopOpacity="0.95" />
           <stop offset="100%" stopColor="#A1CAFB" stopOpacity="0.7" />
         </linearGradient>
-        <linearGradient id="tempArcFill" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#A1CAFB" stopOpacity="0.16" />
           <stop offset="100%" stopColor="#A1CAFB" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={areaD} fill="url(#tempArcFill)" />
+      <path d={areaD} fill={`url(#${fillId})`} />
       <path
         d={pathD}
         fill="none"
-        stroke="url(#tempArcGrad)"
+        stroke={`url(#${gradId})`}
         strokeWidth="1.75"
         strokeLinecap="round"
       />
@@ -159,54 +171,104 @@ function TemperatureArc({ points }: { points: Array<{ label: string; tempC: numb
 }
 
 export function WeatherWidget({ weather }: { weather: WeatherBriefing }) {
+  const [day, setDay] = useState<'today' | 'tomorrow'>('today');
+  const hasTomorrow = Boolean(weather.tomorrow);
+  const showingTomorrow = day === 'tomorrow' && Boolean(weather.tomorrow);
+  const tomorrow = weather.tomorrow;
+
+  const headlineTempC = showingTomorrow && tomorrow ? tomorrow.headlineTempC : weather.currentTempC;
+  const feelsLikeC = showingTomorrow && tomorrow ? tomorrow.feelsLikeC : weather.feelsLikeC;
+  const minTempC = showingTomorrow && tomorrow ? tomorrow.minTempC : weather.minTempC;
+  const maxTempC = showingTomorrow && tomorrow ? tomorrow.maxTempC : weather.maxTempC;
+  const windSpeedMs = showingTomorrow && tomorrow ? tomorrow.windSpeedMs : weather.windSpeedMs;
+  const windDirection = showingTomorrow && tomorrow ? tomorrow.windDirection : weather.windDirection;
+  const symbol = showingTomorrow && tomorrow ? tomorrow.symbol : weather.symbol;
+  const summary = showingTomorrow && tomorrow ? tomorrow.summary : weather.summary;
+  const slots = showingTomorrow && tomorrow ? tomorrow.slots : weather.slots;
+  const arcPoints = showingTomorrow && tomorrow ? tomorrow.arcPoints : weather.arcPoints;
+
   return (
     <Card translucent variant="elevated">
-        <header className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
-          <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm uppercase text-tertiary min-w-0">
-            <span className="truncate">{weather.locationName.toUpperCase()} · FORECAST</span>
-            <WeatherLocationButton />
+      <header className="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+        <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm uppercase text-tertiary min-w-0">
+          <span className="truncate">
+            {weather.locationName.toUpperCase()} ·{' '}
+            <span className={showingTomorrow ? 'text-primary' : undefined}>
+              {showingTomorrow ? 'TOMORROW' : 'TODAY'}
+            </span>
           </span>
-          <span className="font-mono text-label-sm text-outline tabular-nums shrink-0">
-            H {weather.maxTempC}° / L {weather.minTempC}° · {weather.updatedLabel}
+          <WeatherLocationButton />
+        </span>
+
+        <div className="inline-flex items-center gap-gutter-xs shrink-0">
+          <span className="font-mono text-label-sm text-outline tabular-nums">
+            H {maxTempC}° / L {minTempC}°
+            {!showingTomorrow ? ` · ${weather.updatedLabel}` : ''}
           </span>
-        </header>
-
-        <div className="flex items-center gap-gutter-md">
-          <div className="w-16 h-16 flex items-center justify-center rounded bg-surface-container border border-outline-variant shrink-0">
-            <WeatherGlyph symbol={weather.symbol} />
-          </div>
-          <div className="min-w-0">
-            <div className="font-display text-display-lg-mobile md:text-display-lg text-on-surface tabular-nums leading-none">
-              {weather.currentTempC}°C
-            </div>
-            <p className="font-mono text-label-sm text-on-surface-variant tabular-nums mt-gutter-xs">
-              FEELS LIKE {weather.feelsLikeC}°C · {weather.windSpeedMs.toFixed(1)} m/s {weather.windDirection}
-            </p>
-          </div>
-        </div>
-
-        <p className="font-body text-body-sm text-on-surface-variant text-pretty">
-          {weather.summary}
-        </p>
-
-        <TemperatureArc points={weather.arcPoints} />
-
-        <div className="grid grid-cols-4 gap-gutter-sm pt-gutter-sm border-t border-outline-variant text-center">
-          {weather.slots.map((slot, idx) => (
-            <div key={slot.isoTime} className="flex flex-col gap-0.5">
-              <span className="font-mono text-label-sm text-outline tabular-nums">
-                {slot.label}
-              </span>
-              <span
-                className={`font-mono text-mono-md tabular-nums ${
-                  idx === weather.slots.length - 1 ? 'text-tertiary' : 'text-on-surface'
-                }`}
+          {hasTomorrow ? (
+            <span className="inline-flex items-center gap-0.5 ml-0.5" role="group" aria-label="Switch forecast day">
+              <button
+                type="button"
+                onClick={() => setDay('today')}
+                disabled={!showingTomorrow}
+                aria-label="Show today's forecast"
+                title="Today's forecast"
+                className="inline-flex items-center justify-center min-h-[32px] min-w-[28px] rounded-sm text-outline hover:text-primary disabled:opacity-25 disabled:pointer-events-none transition-colors duration-120 ease-out focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer"
               >
-                {slot.temperatureC}°
-              </span>
-            </div>
-          ))}
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDay('tomorrow')}
+                disabled={showingTomorrow}
+                aria-label="Show tomorrow's forecast"
+                title="Tomorrow's forecast"
+                className="inline-flex items-center justify-center min-h-[32px] min-w-[28px] rounded-sm text-outline hover:text-primary disabled:opacity-25 disabled:pointer-events-none transition-colors duration-120 ease-out focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          ) : null}
         </div>
-      </Card>
+      </header>
+
+      <div className="flex items-center gap-gutter-md">
+        <div className="w-16 h-16 flex items-center justify-center rounded bg-surface-container border border-outline-variant shrink-0">
+          <WeatherGlyph symbol={symbol} />
+        </div>
+        <div className="min-w-0">
+          <div className="font-display text-display-lg-mobile md:text-display-lg text-on-surface tabular-nums leading-none">
+            {headlineTempC}°C
+          </div>
+          <p className="font-mono text-label-sm text-on-surface-variant tabular-nums mt-gutter-xs">
+            {showingTomorrow ? 'MIDDAY · ' : ''}
+            FEELS LIKE {feelsLikeC}°C · {windSpeedMs.toFixed(1)} m/s {windDirection}
+          </p>
+        </div>
+      </div>
+
+      <p className="font-body text-body-sm text-on-surface-variant text-pretty">
+        {summary}
+      </p>
+
+      <TemperatureArc points={arcPoints} idSuffix={showingTomorrow ? 'tomorrow' : 'today'} />
+
+      <div className="grid grid-cols-4 gap-gutter-sm pt-gutter-sm border-t border-outline-variant text-center">
+        {slots.map((slot, idx) => (
+          <div key={slot.isoTime} className="flex flex-col gap-0.5">
+            <span className="font-mono text-label-sm text-outline tabular-nums">
+              {slot.label}
+            </span>
+            <span
+              className={`font-mono text-mono-md tabular-nums ${
+                idx === slots.length - 1 ? 'text-tertiary' : 'text-on-surface'
+              }`}
+            >
+              {slot.temperatureC}°
+            </span>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }

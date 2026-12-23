@@ -62,11 +62,36 @@ export function getMockWeather(prefs: UserPreferences, now: Date = new Date()): 
   });
 
   const temps = arcPoints.map((pt) => pt.tempC);
+  const tz = prefs.timezone || HELSINKI_TIMEZONE;
+  const tomorrowNoon = new Date(
+    localDateTimeToUtc(p.year, p.month, p.day, 12, 0, tz).getTime() + 24 * 3_600_000
+  );
+  const tomorrowParts = getLocalDateParts(tomorrowNoon, tz);
+  const tomorrowSun = calculateSunTimes(tomorrowNoon, prefs.latitude, prefs.longitude, tz);
+  const tomorrowSlots = [6, 12, 18, 21].map((hr) => {
+    const slotDate = localDateTimeToUtc(
+      tomorrowParts.year,
+      tomorrowParts.month,
+      tomorrowParts.day,
+      hr,
+      0,
+      tz
+    );
+    const t = Math.round(-2 + Math.sin(((hr - 7) / 24) * Math.PI * 2) * 2.5);
+    return {
+      isoTime: slotDate.toISOString(),
+      label: formatLocalTime(slotDate, tz),
+      temperatureC: t,
+      symbol: hr === 12 ? ('clear_day' as const) : ('partly_cloudy_day' as const),
+      precipitationMm: 0,
+      windSpeedMs: 4.1,
+    };
+  });
 
   return {
     locationName: prefs.locationName,
     updatedAt: now.toISOString(),
-    updatedLabel: formatLocalTime(now, prefs.timezone || HELSINKI_TIMEZONE),
+    updatedLabel: formatLocalTime(now, tz),
     currentTempC,
     feelsLikeC,
     minTempC: Math.round(Math.min(...temps)),
@@ -83,6 +108,26 @@ export function getMockWeather(prefs: UserPreferences, now: Date = new Date()): 
     sunset,
     slots,
     arcPoints,
+    tomorrow: {
+      dayLabel: 'TOMORROW',
+      dateIso: tomorrowParts.isoDate,
+      headlineTempC: 0,
+      feelsLikeC: -4,
+      minTempC: -4,
+      maxTempC: 1,
+      windSpeedMs: 4.1,
+      windDirection: 'NW',
+      humidityPct: 72,
+      precipitationOutlookMm: 0,
+      symbol: 'clear_day',
+      conditionLabel: 'Clear sky',
+      summary:
+        'Clear sky tomorrow, ranging between -4°C and 1°C. A light breeze from the NW at 4.1 m/s, staying mostly dry.',
+      sunrise: tomorrowSun.sunrise,
+      sunset: tomorrowSun.sunset,
+      slots: tomorrowSlots,
+      arcPoints: tomorrowSlots.map((s) => ({ label: s.label, tempC: s.temperatureC })),
+    },
     isMock: true,
   };
 }

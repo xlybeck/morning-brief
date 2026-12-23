@@ -23,6 +23,26 @@ export type LocationMode = 'auto' | 'manual';
 
 export type LocationSource = 'gps' | 'ip' | 'manual' | 'default';
 
+export interface WeatherDayForecast {
+  dayLabel: string;
+  dateIso: string;
+  headlineTempC: number;
+  feelsLikeC: number;
+  minTempC: number;
+  maxTempC: number;
+  windSpeedMs: number;
+  windDirection: string;
+  humidityPct: number;
+  precipitationOutlookMm: number;
+  symbol: WeatherSymbolKey;
+  conditionLabel: string;
+  summary: string;
+  sunrise: string;
+  sunset: string;
+  slots: WeatherHourSlot[];
+  arcPoints: Array<{ label: string; tempC: number }>;
+}
+
 export interface WeatherBriefing {
   locationName: string;
   locationSource?: LocationSource;
@@ -43,6 +63,7 @@ export interface WeatherBriefing {
   sunset: string;
   slots: WeatherHourSlot[];
   arcPoints: Array<{ label: string; tempC: number }>;
+  tomorrow?: WeatherDayForecast;
   isMock: boolean;
 }
 
