@@ -15,7 +15,7 @@ import type {
 } from '@/types/briefing';
 
 export const BRIEFING_TTL_MS = 4 * 60 * 60 * 1000;
-export const FALLBACK_IMAGE_URL = '/images/morning_horizon_parallax.jpg';
+export const FALLBACK_IMAGE_URL = '/images/city_skyline_dusk.jpg';
 
 const FINANCE_TECH_PATTERN =
   /\b(ai|artificial intelligence|llm|chip|semiconductor|nvidia|apple|google|microsoft|meta|openai|anthropic|robot|quantum|tech|software|cyber|startup|market|stock|stocks|equity|bond|yield|rate|fed|ecb|boj|inflation|gdp|economy|economic|earnings|bank|finance|financial|etf|euro|dollar|yen|trade|tariff|energy|grid|battery|nuclear|oil|gas|ipo|merger)\b/i;

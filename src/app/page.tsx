@@ -151,7 +151,7 @@ export default async function HomePage() {
           className="border-b border-outline-variant"
         >
           <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-lg md:py-gutter-xl lg:py-section">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl items-end">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl items-start">
               <div className="md:col-span-7">
                 <WidgetErrorBoundary title="Lead Story">
                   <Suspense fallback={<MastheadSkeleton />}>

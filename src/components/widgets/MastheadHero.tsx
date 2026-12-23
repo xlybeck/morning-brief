@@ -120,51 +120,60 @@ export function MastheadHero({
               </button>
             </div>
 
-            {activeBriefing.imageUrl ? (
-              <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                aria-label="Open full morning briefing"
-                className="group relative aspect-[16/9] max-h-[240px] w-full overflow-hidden rounded border border-outline-variant bg-surface-container-lowest text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activeBriefing.imageUrl}
-                  alt={activeBriefing.imageAlt}
-                  className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-                />
-                <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d0e10]/75 via-transparent to-transparent"
-                  aria-hidden="true"
-                />
-              </button>
-            ) : null}
-
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="group flex flex-col gap-gutter-sm text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary rounded-sm cursor-pointer"
+              className="group text-left outline-none cursor-pointer"
             >
-              <h1 className="font-display text-display-lg-mobile md:text-[2.25rem] md:leading-[1.08] lg:text-display-lg text-on-surface group-hover:text-primary transition-colors duration-120 ease-out text-balance leading-[1.08]">
+              <h1 className="font-display text-display-lg-mobile md:text-[2.25rem] md:leading-[1.08] lg:text-[2.85rem] lg:leading-[1.06] text-on-surface group-hover:text-primary group-focus-visible:underline decoration-primary/70 underline-offset-4 transition-colors duration-120 ease-out text-balance">
                 {activeBriefing.headline}
               </h1>
-              <p className="font-body text-body-md text-on-surface-variant max-w-prose text-pretty line-clamp-3">
-                {activeBriefing.deck}
-              </p>
             </button>
 
-            <div className="flex flex-wrap items-center gap-gutter-md pt-0.5">
-              <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-sm border border-primary/70 bg-surface-container-low text-primary hover:bg-surface-container-high font-mono text-label-sm uppercase transition-colors duration-120 cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Read Full Briefing</span>
-              </button>
-              {regenError ? (
-                <span className="font-mono text-label-sm text-error">{regenError}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-start pt-1">
+              {activeBriefing.imageUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(true)}
+                  aria-label="Open full morning briefing"
+                  className="sm:col-span-5 group relative aspect-[16/10] w-full overflow-hidden rounded border border-outline-variant bg-surface-container-lowest text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeBriefing.imageUrl}
+                    alt={activeBriefing.imageAlt}
+                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d0e10]/65 via-transparent to-transparent"
+                    aria-hidden="true"
+                  />
+                </button>
               ) : null}
+
+              <div
+                className={`${
+                  activeBriefing.imageUrl ? 'sm:col-span-7' : 'sm:col-span-12'
+                } flex flex-col gap-gutter-sm justify-between`}
+              >
+                <p className="font-body text-body-md text-on-surface-variant text-pretty line-clamp-3">
+                  {activeBriefing.deck}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-gutter-md pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-sm border border-primary/70 bg-surface-container-low text-primary hover:bg-surface-container-high font-mono text-label-sm uppercase transition-colors duration-120 cursor-pointer"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Read Full Briefing</span>
+                  </button>
+                  {regenError ? (
+                    <span className="font-mono text-label-sm text-error">{regenError}</span>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
 
