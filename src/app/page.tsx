@@ -20,6 +20,7 @@ import { TrainingWidget } from '@/components/widgets/TrainingWidget';
 import { WeatherWidget } from '@/components/widgets/WeatherWidget';
 import { WorkspaceWidget } from '@/components/widgets/WorkspaceWidget';
 import { HELSINKI_TIMEZONE, isMockMode } from '@/lib/config';
+import { getOrGenerateDailyBriefing } from '@/lib/integrations/dailyBriefing';
 import { fetchElectricityBriefing } from '@/lib/integrations/electricity';
 import { fetchTodosBriefing } from '@/lib/integrations/flapNotes';
 import { fetchWorkspaceBriefing } from '@/lib/integrations/googleWorkspace';
@@ -75,24 +76,32 @@ async function MarketsSlot({ prefs }: { prefs: UserPreferences }) {
 
 async function LeadStorySlot({
   editionNumber,
-  locationName,
+  prefs,
   sunrise,
   sunset,
   fallbackGreeting,
 }: {
   editionNumber: number;
-  locationName: string;
+  prefs: UserPreferences;
   sunrise: string;
   sunset: string;
   fallbackGreeting: string;
 }) {
-  const news = await getCachedNewsBriefing();
+  const [news, markets] = await Promise.all([
+    getCachedNewsBriefing(),
+    fetchMarketsBriefing(prefs).catch(() => null),
+  ]);
+  const dailyBriefing = await getOrGenerateDailyBriefing(news, markets, prefs, {
+    forceRefresh: false,
+  }).catch(() => null);
+
   return (
     <MastheadHero
       editionNumber={editionNumber}
-      locationName={locationName}
+      locationName={prefs.locationName}
       sunrise={sunrise}
       sunset={sunset}
+      dailyBriefing={dailyBriefing}
       leadStory={news.leadStory}
       leadHighlights={news.leadHighlights}
       fallbackGreeting={fallbackGreeting}
@@ -148,7 +157,7 @@ export default async function HomePage() {
                   <Suspense fallback={<MastheadSkeleton />}>
                     <LeadStorySlot
                       editionNumber={editionNumber}
-                      locationName={prefs.locationName}
+                      prefs={prefs}
                       sunrise={sunrise}
                       sunset={sunset}
                       fallbackGreeting={greeting}

@@ -278,6 +278,33 @@ export interface NewsBriefing {
   isMock: boolean;
 }
 
+export interface DailyBriefingSection {
+  heading: string;
+  body: string;
+}
+
+export interface DailyBriefingCitation {
+  title: string;
+  sourceName: string;
+  url: string;
+  relativeTime: string;
+}
+
+export interface DailyAiBriefing {
+  editionDate: string;
+  headline: string;
+  deck: string;
+  keyTakeaways: string[];
+  sections: DailyBriefingSection[];
+  citedSources: DailyBriefingCitation[];
+  imageUrl: string | null;
+  imageAlt: string;
+  imageCaption: string;
+  sourceCount: number;
+  generatedAt: string;
+  isAiGenerated: boolean;
+}
+
 export interface TickerConfig {
   symbol: string;
   yahooSymbol: string;

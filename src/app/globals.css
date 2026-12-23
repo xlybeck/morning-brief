@@ -282,3 +282,15 @@ label {
     animation: none;
   }
 }
+
+/* Native modal dialog scroll containment & backdrop (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(13, 14, 16, 0.78);
+  backdrop-filter: blur(6px);
+}

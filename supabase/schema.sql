@@ -416,6 +416,68 @@ grant execute on function morning_brief.get_google_oauth_token() to authenticate
 grant execute on function morning_brief.delete_google_oauth_token() to authenticated, service_role;
 
 -- -----------------------------------------------------------------------------
+-- 7. morning_brief.daily_briefings (cached AI-synthesized finance & tech hero)
+-- -----------------------------------------------------------------------------
+create table if not exists morning_brief.daily_briefings (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  edition_date date not null,
+  headline text not null,
+  deck text not null,
+  content jsonb not null default '{}'::jsonb,
+  image_data_url text,
+  image_caption text,
+  generated_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, edition_date)
+);
+
+alter table morning_brief.daily_briefings enable row level security;
+
+drop policy if exists "daily_briefings_select_own" on morning_brief.daily_briefings;
+create policy "daily_briefings_select_own" on morning_brief.daily_briefings
+  for select to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (select 1 from morning_brief.allowed_users au where au.user_id = (select auth.uid()))
+  );
+
+drop policy if exists "daily_briefings_insert_own" on morning_brief.daily_briefings;
+create policy "daily_briefings_insert_own" on morning_brief.daily_briefings
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from morning_brief.allowed_users au where au.user_id = (select auth.uid()))
+  );
+
+drop policy if exists "daily_briefings_update_own" on morning_brief.daily_briefings;
+create policy "daily_briefings_update_own" on morning_brief.daily_briefings
+  for update to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (select 1 from morning_brief.allowed_users au where au.user_id = (select auth.uid()))
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from morning_brief.allowed_users au where au.user_id = (select auth.uid()))
+  );
+
+drop policy if exists "daily_briefings_delete_own" on morning_brief.daily_briefings;
+create policy "daily_briefings_delete_own" on morning_brief.daily_briefings
+  for delete to authenticated
+  using (
+    (select auth.uid()) = user_id
+    and exists (select 1 from morning_brief.allowed_users au where au.user_id = (select auth.uid()))
+  );
+
+drop trigger if exists trg_daily_briefings_updated_at on morning_brief.daily_briefings;
+create trigger trg_daily_briefings_updated_at
+  before update on morning_brief.daily_briefings
+  for each row execute function morning_brief.handle_updated_at();
+
+grant select, insert, update, delete on morning_brief.daily_briefings to authenticated;
+grant all on morning_brief.daily_briefings to service_role;
+
+-- -----------------------------------------------------------------------------
 -- Explicit Schema & Table Grants
 -- -----------------------------------------------------------------------------
 grant usage on schema morning_brief to authenticated, service_role;
