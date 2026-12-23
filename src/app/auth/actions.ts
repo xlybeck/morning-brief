@@ -57,7 +57,7 @@ export async function connectGoogleWorkspace() {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${origin}/auth/callback?intent=workspace`,
+      redirectTo: `${origin}/auth/callback`,
       scopes: GOOGLE_WORKSPACE_SCOPES,
       queryParams: {
         access_type: 'offline',

@@ -13,7 +13,6 @@ function hasValidEncryptionKey(): boolean {
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const intent = searchParams.get('intent');
   const next = searchParams.get('next') ?? '/';
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
@@ -49,8 +48,7 @@ export async function GET(request: Request) {
   const providerToken = data.session.provider_token;
   const providerRefreshToken = data.session.provider_refresh_token;
 
-  const destination = intent === 'workspace' && safeNext === '/' ? '/' : safeNext;
-  const response = NextResponse.redirect(`${baseOrigin}${destination}`);
+  const response = NextResponse.redirect(`${baseOrigin}${safeNext}`);
 
   if (providerToken) {
     response.cookies.set('mb_google_access', providerToken, {
